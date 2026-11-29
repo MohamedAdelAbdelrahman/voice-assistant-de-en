@@ -83,13 +83,27 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
   - STT is still the largest stage at ~5.5 s.
   - The model still invents a ticket description when the user gives none (en_02). The Day 9 confirmation step guards against this.
 
-### Day 5 · Tue 2026-12-01 · Streaming (3 h) ⬜ → **M2**
-- [ ] Split the LLM token stream into sentences, keeping numbers and abbreviations like "z. B." or "Nr. 7" intact
-- [ ] Producer/consumer queue: each sentence goes to Piper, then to an audio output or WAV writer, as soon as it is complete
-- [ ] Log the first-token and first-audio timestamps
-- [ ] Compare streaming and non-streaming first-audio time on 5 files
+### Day 5 · Tue 2026-12-01 · Streaming (3 h) ✅ → **M2 reached**
+- [x] Split the LLM token stream into sentences, keeping numbers and abbreviations like "z. B." or "Nr. 7" intact
+- [x] Producer/consumer queue: each sentence goes to Piper, then to an audio output or WAV writer, as soon as it is complete
+- [x] Log the first-token and first-audio timestamps
+- [x] Compare streaming and non-streaming first-audio time on 5 files
 - **Commit:** `feat: sentence-level streaming LLM → TTS`
 - **Tag:** `v0.1`
+- **Note:** done on Sun 2026-11-29, ahead of the calendar date.
+- **Splitter** (`pipeline/sentences.py`): a sentence ends at `.`, `!` or `?` only when whitespace and an uppercase letter, digit or quote follow, so it waits for the next character before cutting. Abbreviations ("z. B.", "bzw.", "e.g."), decimals ("3.5 bar"), times ("12.30 Uhr"), "Nr. 7" / "No. 7" (only before a number, so "The answer is no." still ends a sentence), German dates ("am 3. Dezember") and numbered list items stay intact. Line breaks always end a sentence, and Markdown markers are removed before Piper sees them. A run-on sentence is cut at a comma after 220 characters. 24 tests, most of them feed the text one character at a time (the worst case for streaming).
+- **Streaming** (`pipeline/streaming.py`): the LLM stream is read in the caller thread, and finished sentences go through a queue to a Piper worker thread. Sinks: `WavSink` (one WAV with short pauses between sentences) and `PlaybackSink` (speaker, optional `sounddevice`, with its own thread so playback overlaps synthesis). `first_audio` is logged as a mark next to `llm_first_token`, and `LatencyLog` is now thread-safe.
+- **Result** ([results/streaming.md](results/streaming.md), 5 files × 3 runs per mode, time from transcript to first audio):
+
+  | | Whole answer (Day 4) | Streamed |
+  |---|---|---|
+  | Median first audio | 3.3 s | **1.3 s** |
+  | Range of file medians | 2.5–5.1 s | 1.0–2.4 s |
+
+  The gain grows with the answer length: the 24 s status answer (de_01) went from 5.1 s to 1.3 s. Ticket answers gain least (3.0 s → 2.4 s), because the first sentence only comes after the tool round. With streaming, the first audio comes ~0.5 s after the first LLM token: the LLM writes the first sentence, and Piper synthesizes it in ~0.2 s.
+- **Open issues for Day 8:**
+  - STT (~5–8 s on CPU, varying with background load) is now by far the largest stage. Without it, first audio is already under the 2 s target.
+  - Answers are still long (up to 26 s of speech). Streaming hides this for the first audio, but the user still has to listen to all of it.
 
 ---
 

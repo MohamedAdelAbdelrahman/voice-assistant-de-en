@@ -7,6 +7,7 @@ so the eval scripts can compute p50/p95 per stage later.
 from __future__ import annotations
 
 import json
+import threading
 import time
 import uuid
 from contextlib import contextmanager
@@ -20,6 +21,7 @@ class LatencyLog:
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self.records: list[dict[str, Any]] = []
+        self._lock = threading.Lock()  # the TTS worker thread writes records too
         self.run_id = self.new_run()
 
     def new_run(self) -> str:
@@ -47,10 +49,11 @@ class LatencyLog:
 
     def _write(self, rec: dict[str, Any]) -> None:
         rec = {"run_id": self.run_id, "ts": time.time(), **rec}
-        self.records.append(rec)
-        if self.path:
-            with self.path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        with self._lock:
+            self.records.append(rec)
+            if self.path:
+                with self.path.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     def last(self, stage: str) -> dict[str, Any] | None:
         for rec in reversed(self.records):
