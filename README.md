@@ -29,7 +29,8 @@ python scripts/transcribe_files.py eval/samples   # VAD -> STT, per-stage timing
 ollama pull qwen2.5:3b                              # local LLM, free (https://ollama.com)
 python scripts/run_file.py eval/samples
 python scripts/run_file.py eval/samples --llm claude   # optional: Claude API, key in .env
-python scripts/run_file.py eval/samples --tts-out results/answers   # also speak the answers (Piper, voices download on first use)
+python scripts/run_file.py eval/samples --tts-out results/answers   # also speak the answers, sentence by sentence (Piper, voices download on first use)
+python scripts/compare_streaming.py eval/samples   # first audio with vs. without streaming -> results/streaming.md
 python scripts/fetch_datasets.py                  # free eval datasets (FLEURS, AI4I 2020), see DATASETS.md
 pytest
 ```
@@ -40,6 +41,10 @@ How-to and safety questions ("Was bedeutet E-204?", "What do I have to do before
 
 qwen2.5:3b often answered safety questions from general knowledge instead of calling the tool, even with explicit prompt rules (7/10 correct on a text check). The Ollama backend therefore runs the handbook search up front when the question is clearly a how-to or safety question. This brought the check to 10/10 and saves one LLM round trip.
 
+## Sentence-level streaming
+
+The answer is spoken while the LLM is still writing it. `pipeline/sentences.py` splits the token stream into sentences without breaking abbreviations, decimals or dates ("z. B.", "Nr. 7", "3.5 bar", "am 3. Dezember"). `pipeline/streaming.py` hands each finished sentence through a queue to a Piper worker thread. On 5 sample files this brought the median time from transcript to first audio down from 3.3 s to 1.3 s ([results/streaming.md](results/streaming.md)).
+
 ## Licences
 
 Code dependencies include Piper TTS (`piper-tts`, GPL-3.0), used unmodified. The voices are `de_DE-thorsten-medium` (CC0) and `en_US-ljspeech-medium` (public domain); datasets and their licences are listed in [DATASETS.md](DATASETS.md).
@@ -47,7 +52,7 @@ Code dependencies include Piper TTS (`piper-tts`, GPL-3.0), used unmodified. The
 ## Repo structure
 
 ```
-pipeline/   vad, stt, llm, tts modules + latency timing
+pipeline/   vad, stt, llm, tts, sentence streaming + latency timing
 functions/  callable tools + mock shop-floor data + maintenance manual
 server/     push-to-talk app
 eval/       test recordings, WER + latency scripts

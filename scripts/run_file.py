@@ -4,7 +4,9 @@ Usage:
     python scripts/run_file.py eval/samples                      # local LLM via Ollama (free)
     python scripts/run_file.py eval/samples --llm-model qwen3:4b-instruct
     python scripts/run_file.py eval/samples --llm claude         # Claude API (paid)
-    python scripts/run_file.py eval/samples --tts-out results/answers   # also speak the answers (Piper)
+    python scripts/run_file.py eval/samples --tts-out results/answers   # speak the answers, sentence by sentence
+    python scripts/run_file.py eval/samples --tts-out results/answers --no-stream   # Day 4: whole answer at once
+    python scripts/run_file.py eval/samples --play                       # play on the speaker (needs sounddevice)
 
 Ollama: install from ollama.com, then `ollama pull qwen2.5:3b`.
 Claude: ANTHROPIC_API_KEY in the environment or in a git-ignored .env file.
@@ -24,7 +26,8 @@ from functions.tools import ShopFloor  # noqa: E402
 from pipeline.llm import make_assistant  # noqa: E402
 from pipeline.stt import SpeechToText, load_audio  # noqa: E402
 from pipeline.timing import LatencyLog  # noqa: E402
-from pipeline.tts import TextToSpeech, save_wav  # noqa: E402
+from pipeline.streaming import PlaybackSink, WavSink, speak_stream, speak_whole  # noqa: E402
+from pipeline.tts import TextToSpeech  # noqa: E402
 from pipeline.vad import VoiceActivityDetector  # noqa: E402
 from scripts.transcribe_files import collect  # noqa: E402
 
@@ -48,6 +51,8 @@ def main() -> None:
     ap.add_argument("--llm-model", default=None, help="default: qwen2.5:3b (ollama) / claude-haiku-5-5")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high"], help="Claude only")
     ap.add_argument("--tts-out", default=None, help="directory for spoken answers (<file>_answer.wav); off by default")
+    ap.add_argument("--play", action="store_true", help="play spoken answers on the speaker (needs sounddevice)")
+    ap.add_argument("--no-stream", action="store_true", help="speak only after the whole answer is written (Day 4)")
     ap.add_argument("--log", default="results/latency_raw.jsonl")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -63,7 +68,7 @@ def main() -> None:
     stt = SpeechToText(args.stt_model)
     stt.warmup()
     tts = None
-    if args.tts_out:
+    if args.tts_out or args.play:
         tts = TextToSpeech()
         tts.warmup()
     try:
@@ -99,8 +104,16 @@ def main() -> None:
         print(f"== {f.name}")
         print(f"  heard   [{tr.language}] {tr.text}")
         print("  answer  ", end="", flush=True)
-        for delta in assistant.stream(tr.text, tr.language):
-            print(delta, end="", flush=True)
+        show = lambda d: print(d, end="", flush=True)  # noqa: E731
+        deltas = assistant.stream(tr.text, tr.language)
+        spoken = None
+        if tts:
+            sink = PlaybackSink() if args.play else WavSink(Path(args.tts_out) / f"{f.stem}_answer.wav")
+            speak = speak_whole if args.no_stream else speak_stream
+            spoken = speak(deltas, tr.language, tts, sink, log, on_delta=show)
+        else:
+            for delta in deltas:
+                show(delta)
         print()
 
         turn = assistant.last
@@ -110,14 +123,12 @@ def main() -> None:
         if turn.error:
             print(f"  error   {turn.error}")
         tts_note = ""
-        if tts and turn.text.strip():
-            # Day 4: the whole answer at once. Day 5 streams it sentence by sentence.
-            with log.stage("tts", **meta) as out:
-                speech = tts.synthesize(turn.text, tr.language)
-                out["audio_s"] = round(speech.duration_s, 2)
-            wav = save_wav(speech, Path(args.tts_out) / f"{f.stem}_answer.wav")
-            tts_note = f" | TTS {speech.ms:.0f} ms for {speech.duration_s:.1f} s audio"
-            print(f"  spoken  {wav.as_posix()}")
+        if spoken and spoken.speech:
+            mode = "whole answer" if args.no_stream else f"{len(spoken.sentences)} sentences"
+            tts_note = (f" | first audio {spoken.first_audio_ms:.0f} ms after STT ({mode}), "
+                        f"TTS {spoken.tts_ms:.0f} ms for {spoken.audio_s:.1f} s audio")
+            if args.tts_out and not args.play:
+                print(f"  spoken  {sink.path.as_posix()}")
         print(
             f"  timing  VAD {log.last('vad')['ms']:.0f} ms | STT {log.last('stt')['ms']:.0f} ms | "
             f"LLM first token {turn.first_token_ms or 0:.0f} ms, total {turn.total_ms:.0f} ms "
