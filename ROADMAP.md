@@ -1,11 +1,13 @@
 # Roadmap: Real-time Voice Assistant (DE + EN)
 
-A voice assistant for the shop floor. Ask a question in German or English and get a spoken answer back fast. Response time is measured and optimized one stage at a time.
+A voice assistant for industrial companies. Ask a question in German or English and get a spoken answer back fast. It answers from the company's own data and documents, can act as a DE↔EN interpreter, and gives clearly marked general answers to questions outside the company data. A new company is set up with a config file and a folder of documents, without code changes. Response time is measured and optimized one stage at a time.
 
-**Pipeline:** Silero VAD → faster-whisper (STT + language detection) → LLM with function calling (`get_line_status`, `create_ticket`, `list_alarms`, `ask_manual` for open how-to questions, and `get_machine_telemetry`) → Piper TTS, with sentence-level streaming
+**Pipeline:** Silero VAD → faster-whisper (STT + language detection) → LLM with function calling (`get_line_status`, `create_ticket`, `list_alarms`, `get_machine_telemetry`, and `ask_knowledge` over the company's documents) → Piper TTS, with sentence-level streaming
 
-**Time budget:** 2 weeks · 10 working days · ~3 h/day · ~30 h total
-**Timeline:** Wed 2026-11-25 → Tue 2026-12-08
+**Modes:** assistant (company data + documents, general chat as a marked fallback) · interpreter (DE↔EN, speech to speech)
+
+**Time budget:** 12 working days · ~3 h/day · ~36 h total (extended from 10 days on 2026-11-29 for the company knowledge base, interpreter mode and general chat)
+**Timeline:** Wed 2026-11-25 → Thu 2026-12-10
 **Target:** first audio within **2.0 s (p95)** after the speaker stops talking, on CPU
 
 Legend: ✅ done · 🔄 in progress · ⬜ not started
@@ -20,7 +22,8 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 | **M2: Spoken + streaming** | Tue 2026-12-01 (Day 5) | A WAV file goes in and spoken audio comes out, starting on the first sentence. Tag `v0.1` |
 | **M3: Evaluated** | Thu 2026-12-03 (Day 7) | Baseline WER, function-call accuracy and latency p50/p95 are in `results/` |
 | **M4: Optimized + live** | Mon 2026-12-07 (Day 9) | Before/after latency table is filled in and push-to-talk works from the microphone |
-| **M5: Release** | Tue 2026-12-08 (Day 10) | README, charts and demo video are done. Tag `v1.0` |
+| **M5: Company-ready** | Wed 2026-12-09 (Day 11) | A second example company runs from its own config and documents without code changes; interpreter mode and general chat work and are evaluated |
+| **M6: Release** | Thu 2026-12-10 (Day 12) | README, charts and demo video are done. Tag `v1.0` |
 
 ---
 
@@ -111,9 +114,9 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 
 ### Day 6 · Wed 2026-12-02 · Test dataset + telemetry tool (3 h) ⬜
 - [ ] `get_machine_telemetry(machine_id)`: live-looking sensor values (air/process temperature, speed, torque, tool wear, failure flags) taken from the AI4I 2020 dataset (see DATASETS.md), with unit tests
-- [ ] Write 30 DE and 30 EN test sentences that include machine names, line numbers, numbers and alarm codes, covering all five tools
+- [ ] Write 30 DE and 30 EN test sentences that include machine names, line numbers, numbers and alarm codes: 24 per language cover the five tools, 3 are interpreter requests and 3 are general or out-of-scope questions (scored once those modes exist on Days 10–11)
 - [ ] Record them and save them to `eval/audio/{de,en}/NN.wav`
-- [ ] `eval/dataset.jsonl`: for each sentence, the reference transcript, the expected function and the expected arguments
+- [ ] `eval/dataset.jsonl`: for each sentence, the reference transcript, the expected route (tool, interpreter or general), the expected function and the expected arguments
 - **Commit:** `feat: machine telemetry tool (AI4I 2020) + 60 recorded test sentences`
 
 ### Day 7 · Thu 2026-12-03 · Evaluation scripts + baseline (3 h) ⬜ → **M3**
@@ -136,12 +139,32 @@ Optimize the slowest stage first, based on the Day 7 measurements.
 - [ ] `server/`: Gradio app (or FastAPI + WebSocket) with push-to-talk from the microphone in DE and EN
 - [ ] Confirmation step: `create_ticket` asks "Soll ich das Ticket anlegen?" or "Shall I create the ticket?" before running
 - [ ] Load and warm up all models once at startup
+- [ ] Mode switch in the UI (assistant / interpreter), ready for Day 11
 - **Commit:** `feat: live push-to-talk UI + confirmation before actions`
 
-### Day 10 · Tue 2026-12-08 · Results + release (3 h) ⬜ → **M5**
+### Day 10 · Tue 2026-12-08 · Company knowledge base + general chat (3 h) ⬜
+Goal: any company can use the assistant by adding its own documents and settings, without code changes.
+- [ ] `companies/<name>/company.yaml`: company and assistant name, languages, enabled tools, document folder, data source, and a vocabulary list for STT (`initial_prompt`, so machine and product names are recognized)
+- [ ] `ask_manual` becomes `ask_knowledge`: indexes every `.md`, `.txt` and `.pdf` in the company's document folder (SOPs, handbooks, safety rules, product sheets), split into sections, BM25 search, every answer cites its document and section (`pypdf` for PDFs, free)
+- [ ] Data adapter interface for the shop-floor tools: the mock JSON is one adapter; a real plant would plug in its MES, ERP or OPC UA here. The README explains how
+- [ ] General chat fallback: when no tool and no document fits, the LLM answers from general knowledge, starts with "Allgemein gesagt…" or "Generally speaking…", and keeps it short. Never for safety procedures or plant facts: those must come from the documents or tools, otherwise it says it doesn't know
+- [ ] Second example company in a different industry (e.g. a food packaging plant) with its own config and 3–4 documents, to show the switch works
+- [ ] Tests for document loading, citations, routing to general chat, and the "no safety answers from general knowledge" rule
+- **Commit:** `feat: company knowledge base from config + documents, general chat fallback`
+
+### Day 11 · Wed 2026-12-09 · Interpreter mode + evaluation of the new modes (3 h) ⬜ → **M5**
+- [ ] Interpreter mode: German speech → spoken English and the other way round, e.g. for a worker talking to a foreign service technician. Switched on by voice ("Dolmetscher-Modus", "interpreter mode") or in the UI
+- [ ] Company glossary from `company.yaml` so technical terms are translated consistently ("Spindel" → "spindle") and alarm codes, machine names and numbers stay unchanged
+- [ ] Translation quality: chrF on FLEURS DE↔EN sentence pairs (free, already in DATASETS.md), plus the interpreter sentences from Day 6
+- [ ] Latency of interpreter mode (first audio p50/p95), same method as Day 7
+- [ ] Re-run the Day 7 evaluation with the new routes: tool vs. document vs. general chat vs. interpreter
+- **Commit:** `feat: DE↔EN interpreter mode with company glossary + eval`
+
+### Day 12 · Thu 2026-12-10 · Results + release (3 h) ⬜ → **M6**
 - [ ] `results/`: latency chart (p50/p95 per stage, before/after), WER table and function-accuracy table
 - [ ] README: architecture diagram, quickstart, results tables, whether the target was reached, limitations
-- [ ] Record a 1–2 min demo video with one DE and one EN query, a tool call, a manual question and the confirmation step
+- [ ] README section "Use it in your company": add documents, write `company.yaml`, connect a data adapter, what stays local, what it can't do
+- [ ] Record a 2–3 min demo video with one DE and one EN query, a tool call, a document question, the confirmation step, interpreter mode and a switch to the second example company
 - **Tag:** `v1.0` and publish a GitHub release
 - **Commit:** `docs: README with results + demo video`
 
@@ -162,6 +185,8 @@ Optimize the slowest stage first, based on the Day 7 measurements.
 | Word error rate | | |
 | Language detection accuracy | | |
 | Function-call accuracy (name + args) | | |
+| Route accuracy (tool / document / general / interpreter) | | |
+| Interpreter chrF (into this language) | | |
 
 ---
 
@@ -177,4 +202,7 @@ Optimize the slowest stage first, based on the Day 7 measurements.
 | Manual search returns the wrong section | Return the source section with the answer; check manual questions in the Day 7 eval |
 | Optimizing the wrong stage | Measure first on Day 7 and fix the slowest stage first |
 | Misrecognized commands trigger actions | Confirm before any action that changes something |
-| Falling behind schedule | Nice-to-haves are cut first; the must-haves are done by Day 9 |
+| Falling behind schedule | Nice-to-haves are cut first; the must-haves are done by Day 9, the company features follow on Days 10–11 |
+| General chat states something wrong as if it were company fact | General answers are marked ("Generally speaking…"), kept short, and never used for safety or plant data; tested on Day 10 |
+| A 3B local model knows little outside the company data | Company answers come from documents and tools, not the model's memory; the optional Claude backend is compared on Day 11 if time allows |
+| Company documents are confidential | Everything runs locally (Ollama, BM25, Piper): no document leaves the machine unless the Claude backend is chosen |
