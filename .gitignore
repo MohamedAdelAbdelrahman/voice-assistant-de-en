@@ -11,3 +11,5 @@ results/answers/
 models/
 # external datasets: fetched by scripts/fetch_datasets.py, licences need attribution (DATASETS.md)
 data/external/
+# own voice recordings for the eval (scripts/record_eval.py): kept local, not published
+eval/audio/
