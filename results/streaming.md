@@ -4,12 +4,12 @@
 
 | File | Lang | LLM first token | First audio, whole | First audio, streamed | Saved | Answer length |
 |---|---|---|---|---|---|---|
-| de_01_line_status.wav | de | 802 | 5079 | 1277 | 3803 | 24.4 s |
-| en_01_line_status.wav | en | 679 | 2488 | 981 | 1508 | 10.2 s |
-| de_02_ticket.wav | de | 1538 | 2976 | 2377 | 599 | 6.7 s |
-| en_02_ticket.wav | en | 1258 | 3597 | 1775 | 1822 | 15.8 s |
-| de_03_alarms.wav | de | 711 | 3297 | 1193 | 2104 | 11.3 s |
-| **Median** | | | **3297** | **1277** | **2020** | |
+| de_01_line_status.wav | de | 700 | 4046 | 1175 | 2872 | 21.5 s |
+| en_01_line_status.wav | en | 760 | 2277 | 1044 | 1233 | 9.7 s |
+| de_02_ticket.wav | de | 1193 | 2764 | 2332 | 432 | 8.2 s |
+| en_02_ticket.wav | en | 1100 | 3586 | 1744 | 1843 | 16.1 s |
+| de_03_alarms.wav | de | 687 | 2682 | 1146 | 1536 | 11.2 s |
+| **Median** | | | **2764** | **1175** | **1589** | |
 
 First sentence spoken in streaming mode (first run):
 
@@ -17,4 +17,4 @@ First sentence spoken in streaming mode (first run):
 - en_01_line_status.wav: "Line 4 is running."
 - de_02_ticket.wav: "Ein Wartungsticket wurde erfolgreich erstellt (Ticket-ID: T-0043)."
 - en_02_ticket.wav: "A maintenance ticket has been created for machine 7."
-- de_03_alarms.wav: "Auf Linie 3 sind derzeit drei Alarme aktiv:"
+- de_03_alarms.wav: "Auf Linie 3 sind aktuell drei Alarme aktiv:"
