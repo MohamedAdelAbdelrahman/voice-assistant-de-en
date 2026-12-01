@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from functions.manual import Manual
+from functions.telemetry import Telemetry
 
 DATA_PATH = Path(__file__).parent / "data" / "shopfloor.json"
 
@@ -79,6 +80,23 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "get_machine_telemetry",
+        "description": (
+            "Get the latest sensor values of one machine: air and process temperature, "
+            "speed, torque, power, tool wear, plus failures and warnings derived from them. "
+            "Use it for questions about temperature, speed, load, tool wear or why a machine "
+            "is in trouble."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "machine_id": {"type": "integer", "minimum": 1, "maximum": 12, "description": "Machine number 1-12"},
+            },
+            "required": ["machine_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "ask_manual",
         "description": (
             "Search the maintenance handbook. Use it for how-to and safety questions and to "
@@ -122,6 +140,12 @@ def _manual() -> Manual:
     return Manual()
 
 
+@lru_cache(maxsize=1)
+def _telemetry() -> Telemetry:
+    """Sensor snapshot is read-only: load it once per process."""
+    return Telemetry()
+
+
 def _int(args: dict, key: str, lo: int, hi: int, required: bool = True) -> int | None:
     val = args.get(key)
     if val is None:
@@ -161,6 +185,7 @@ class ShopFloor:
             "get_line_status": self.get_line_status,
             "list_alarms": self.list_alarms,
             "create_ticket": self.create_ticket,
+            "get_machine_telemetry": self.get_machine_telemetry,
             "ask_manual": self.ask_manual,
         }
 
@@ -233,6 +258,10 @@ class ShopFloor:
         }
         tickets.append(ticket)
         return {"created": True, "ticket": ticket, "machine_name": machine["name"]}
+
+    def get_machine_telemetry(self, machine_id: Any = None) -> dict[str, Any]:
+        machine = self._machine(_int({"machine_id": machine_id}, "machine_id", 1, 12))
+        return _telemetry().reading(machine)
 
     def ask_manual(self, question: Any = None, language: Any = None) -> dict[str, Any]:
         if not isinstance(question, str):

@@ -112,12 +112,19 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 
 ## Week 2: Measure, optimize, ship
 
-### Day 6 · Wed 2026-12-02 · Test dataset + telemetry tool (3 h) ⬜
-- [ ] `get_machine_telemetry(machine_id)`: live-looking sensor values (air/process temperature, speed, torque, tool wear, failure flags) taken from the AI4I 2020 dataset (see DATASETS.md), with unit tests
-- [ ] Write 30 DE and 30 EN test sentences that include machine names, line numbers, numbers and alarm codes: 24 per language cover the five tools, 3 are interpreter requests and 3 are general or out-of-scope questions (scored once those modes exist on Days 10–11)
+### Day 6 · Wed 2026-12-02 · Test dataset + telemetry tool (3 h) 🔄
+- [x] `get_machine_telemetry(machine_id)`: live-looking sensor values (air/process temperature, speed, torque, tool wear, failure flags) taken from the AI4I 2020 dataset (see DATASETS.md), with unit tests
+- [x] Write 30 DE and 30 EN test sentences that include machine names, line numbers, numbers and alarm codes: 24 per language cover the five tools, 3 are interpreter requests and 3 are general or out-of-scope questions (scored once those modes exist on Days 10–11)
 - [ ] Record them and save them to `eval/audio/{de,en}/NN.wav`
-- [ ] `eval/dataset.jsonl`: for each sentence, the reference transcript, the expected route (tool, interpreter or general), the expected function and the expected arguments
-- **Commit:** `feat: machine telemetry tool (AI4I 2020) + 60 recorded test sentences`
+- [x] `eval/dataset.jsonl`: for each sentence, the reference transcript, the expected route (tool, interpreter or general), the expected function and the expected arguments
+- **Commit:** `feat: machine telemetry tool (AI4I 2020) + 60 eval test sentences` (code done on Tue 2026-12-01; the recordings follow)
+- **Recordings stay local:** `eval/audio/` is git-ignored, so my voice isn't published. The dataset, the recording script and all results are in the repo, so anyone can record their own set and rerun the eval.
+- **Telemetry** (`functions/telemetry.py`): each machine has 10 consecutive AI4I records, one per minute. They were picked by `scripts/build_telemetry.py` to match the mock plant: machine 4 shows the heat dissipation failure behind its E-204 alarm, and machine 3 the 192 min of tool wear behind W-118. The tool returns °C, rpm, Nm, kW, tool wear and the share of tool life used, the temperature change over 10 minutes, and warnings from the rules that generated the dataset's failure labels (heat dissipation, power, overstrain, tool wear), in DE and EN. Machines that aren't running get a note that the values come from their last run.
+- **Routing check** (qwen2.5:3b, 8 text questions): 7 of 8 went to the right tool at first. The model also called machine 6 "overheating" although it had no warnings. A one-line `assessment` in the result ("All values within the normal range, no warnings") fixed that.
+- **Dataset** (`scripts/make_eval_dataset.py` → `eval/dataset.jsonl`): per language 5 line status, 5 alarm, 4 ticket, 5 telemetry and 5 handbook questions, 3 interpreter sentences with a reference translation, 2 general questions and 1 out-of-scope request. Free-text arguments (ticket description, handbook question) only have to be present. Handbook items also name the section that must be found, and BM25 finds it first for all 10. Tests keep the file in sync with the tool schemas. `scripts/record_eval.py` records the sentences from the microphone (Enter to start and stop, then keep, play back or redo).
+- **Open issues for Day 7 and Day 8:**
+  - "Warum steht Maschine 4?" got no tool call (the model asked for more details), and "Is machine 8 running okay?" called `get_line_status` with line 8. Machine questions without a sensor word are the weak spot. The eval will show how often this happens.
+  - German answers contain decimals with a point ("40.8 Nm"). Check how Piper reads them.
 
 ### Day 7 · Thu 2026-12-03 · Evaluation scripts + baseline (3 h) ⬜ → **M3**
 - [ ] `eval/wer.py`: compute WER with `jiwer` and text normalization (case, punctuation, numbers), per language

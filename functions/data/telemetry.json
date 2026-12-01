@@ -1,0 +1,1149 @@
+{
+ "source": "AI4I 2020 Predictive Maintenance Dataset (Matzka 2020, UCI, https://doi.org/10.24432/C5HS5C), CC BY 4.0. Records mapped onto mock machines; 'udi' is the record's ID in the dataset.",
+ "snapshot_at": "2026-11-26T09:00:00",
+ "interval_s": 60,
+ "machines": {
+  "1": {
+   "product_type": "M",
+   "readings": [
+    {
+     "udi": 1,
+     "air_k": 298.1,
+     "process_k": 308.6,
+     "rpm": 1551,
+     "torque_nm": 42.8,
+     "tool_wear_min": 0,
+     "failures": []
+    },
+    {
+     "udi": 2,
+     "air_k": 298.2,
+     "process_k": 308.7,
+     "rpm": 1408,
+     "torque_nm": 46.3,
+     "tool_wear_min": 3,
+     "failures": []
+    },
+    {
+     "udi": 3,
+     "air_k": 298.1,
+     "process_k": 308.5,
+     "rpm": 1498,
+     "torque_nm": 49.4,
+     "tool_wear_min": 5,
+     "failures": []
+    },
+    {
+     "udi": 4,
+     "air_k": 298.2,
+     "process_k": 308.6,
+     "rpm": 1433,
+     "torque_nm": 39.5,
+     "tool_wear_min": 7,
+     "failures": []
+    },
+    {
+     "udi": 5,
+     "air_k": 298.2,
+     "process_k": 308.7,
+     "rpm": 1408,
+     "torque_nm": 40.0,
+     "tool_wear_min": 9,
+     "failures": []
+    },
+    {
+     "udi": 6,
+     "air_k": 298.1,
+     "process_k": 308.6,
+     "rpm": 1425,
+     "torque_nm": 41.9,
+     "tool_wear_min": 11,
+     "failures": []
+    },
+    {
+     "udi": 7,
+     "air_k": 298.1,
+     "process_k": 308.6,
+     "rpm": 1558,
+     "torque_nm": 42.4,
+     "tool_wear_min": 14,
+     "failures": []
+    },
+    {
+     "udi": 8,
+     "air_k": 298.1,
+     "process_k": 308.6,
+     "rpm": 1527,
+     "torque_nm": 40.2,
+     "tool_wear_min": 16,
+     "failures": []
+    },
+    {
+     "udi": 9,
+     "air_k": 298.3,
+     "process_k": 308.7,
+     "rpm": 1667,
+     "torque_nm": 28.6,
+     "tool_wear_min": 18,
+     "failures": []
+    },
+    {
+     "udi": 10,
+     "air_k": 298.5,
+     "process_k": 309.0,
+     "rpm": 1741,
+     "torque_nm": 28.0,
+     "tool_wear_min": 21,
+     "failures": []
+    }
+   ]
+  },
+  "2": {
+   "product_type": "L",
+   "readings": [
+    {
+     "udi": 801,
+     "air_k": 297.0,
+     "process_k": 307.9,
+     "rpm": 1882,
+     "torque_nm": 24.2,
+     "tool_wear_min": 97,
+     "failures": []
+    },
+    {
+     "udi": 802,
+     "air_k": 296.9,
+     "process_k": 307.8,
+     "rpm": 1285,
+     "torque_nm": 52.1,
+     "tool_wear_min": 100,
+     "failures": []
+    },
+    {
+     "udi": 803,
+     "air_k": 296.9,
+     "process_k": 307.8,
+     "rpm": 1571,
+     "torque_nm": 35.0,
+     "tool_wear_min": 102,
+     "failures": []
+    },
+    {
+     "udi": 804,
+     "air_k": 296.9,
+     "process_k": 307.8,
+     "rpm": 1549,
+     "torque_nm": 37.8,
+     "tool_wear_min": 104,
+     "failures": []
+    },
+    {
+     "udi": 805,
+     "air_k": 296.9,
+     "process_k": 307.8,
+     "rpm": 1544,
+     "torque_nm": 37.6,
+     "tool_wear_min": 109,
+     "failures": []
+    },
+    {
+     "udi": 806,
+     "air_k": 297.0,
+     "process_k": 307.9,
+     "rpm": 1412,
+     "torque_nm": 47.4,
+     "tool_wear_min": 112,
+     "failures": []
+    },
+    {
+     "udi": 807,
+     "air_k": 297.0,
+     "process_k": 307.9,
+     "rpm": 1422,
+     "torque_nm": 53.0,
+     "tool_wear_min": 115,
+     "failures": []
+    },
+    {
+     "udi": 808,
+     "air_k": 297.0,
+     "process_k": 307.7,
+     "rpm": 1867,
+     "torque_nm": 22.8,
+     "tool_wear_min": 118,
+     "failures": []
+    },
+    {
+     "udi": 809,
+     "air_k": 296.9,
+     "process_k": 307.7,
+     "rpm": 1424,
+     "torque_nm": 43.3,
+     "tool_wear_min": 120,
+     "failures": []
+    },
+    {
+     "udi": 810,
+     "air_k": 296.9,
+     "process_k": 307.6,
+     "rpm": 1452,
+     "torque_nm": 45.7,
+     "tool_wear_min": 122,
+     "failures": []
+    }
+   ]
+  },
+  "3": {
+   "product_type": "L",
+   "readings": [
+    {
+     "udi": 1661,
+     "air_k": 298.2,
+     "process_k": 308.0,
+     "rpm": 1499,
+     "torque_nm": 44.1,
+     "tool_wear_min": 166,
+     "failures": []
+    },
+    {
+     "udi": 1662,
+     "air_k": 298.2,
+     "process_k": 308.0,
+     "rpm": 1411,
+     "torque_nm": 47.2,
+     "tool_wear_min": 168,
+     "failures": []
+    },
+    {
+     "udi": 1663,
+     "air_k": 298.2,
+     "process_k": 307.9,
+     "rpm": 1462,
+     "torque_nm": 45.5,
+     "tool_wear_min": 171,
+     "failures": []
+    },
+    {
+     "udi": 1664,
+     "air_k": 298.1,
+     "process_k": 307.9,
+     "rpm": 1759,
+     "torque_nm": 28.6,
+     "tool_wear_min": 176,
+     "failures": []
+    },
+    {
+     "udi": 1665,
+     "air_k": 298.2,
+     "process_k": 308.0,
+     "rpm": 1535,
+     "torque_nm": 38.0,
+     "tool_wear_min": 179,
+     "failures": []
+    },
+    {
+     "udi": 1666,
+     "air_k": 298.2,
+     "process_k": 307.9,
+     "rpm": 1491,
+     "torque_nm": 39.7,
+     "tool_wear_min": 181,
+     "failures": []
+    },
+    {
+     "udi": 1667,
+     "air_k": 298.2,
+     "process_k": 307.9,
+     "rpm": 1551,
+     "torque_nm": 36.0,
+     "tool_wear_min": 186,
+     "failures": []
+    },
+    {
+     "udi": 1668,
+     "air_k": 298.2,
+     "process_k": 307.9,
+     "rpm": 1769,
+     "torque_nm": 27.2,
+     "tool_wear_min": 188,
+     "failures": []
+    },
+    {
+     "udi": 1669,
+     "air_k": 298.2,
+     "process_k": 307.9,
+     "rpm": 1551,
+     "torque_nm": 34.1,
+     "tool_wear_min": 190,
+     "failures": []
+    },
+    {
+     "udi": 1670,
+     "air_k": 298.2,
+     "process_k": 307.9,
+     "rpm": 1544,
+     "torque_nm": 31.4,
+     "tool_wear_min": 192,
+     "failures": []
+    }
+   ]
+  },
+  "4": {
+   "product_type": "M",
+   "readings": [
+    {
+     "udi": 3228,
+     "air_k": 300.5,
+     "process_k": 309.3,
+     "rpm": 1589,
+     "torque_nm": 34.9,
+     "tool_wear_min": 91,
+     "failures": []
+    },
+    {
+     "udi": 3229,
+     "air_k": 300.5,
+     "process_k": 309.3,
+     "rpm": 1475,
+     "torque_nm": 46.8,
+     "tool_wear_min": 94,
+     "failures": []
+    },
+    {
+     "udi": 3230,
+     "air_k": 300.6,
+     "process_k": 309.4,
+     "rpm": 1442,
+     "torque_nm": 43.2,
+     "tool_wear_min": 96,
+     "failures": []
+    },
+    {
+     "udi": 3231,
+     "air_k": 300.6,
+     "process_k": 309.4,
+     "rpm": 1556,
+     "torque_nm": 36.0,
+     "tool_wear_min": 98,
+     "failures": []
+    },
+    {
+     "udi": 3232,
+     "air_k": 300.7,
+     "process_k": 309.3,
+     "rpm": 1425,
+     "torque_nm": 45.3,
+     "tool_wear_min": 100,
+     "failures": []
+    },
+    {
+     "udi": 3233,
+     "air_k": 300.7,
+     "process_k": 309.3,
+     "rpm": 1580,
+     "torque_nm": 38.3,
+     "tool_wear_min": 102,
+     "failures": []
+    },
+    {
+     "udi": 3234,
+     "air_k": 300.8,
+     "process_k": 309.4,
+     "rpm": 1474,
+     "torque_nm": 40.7,
+     "tool_wear_min": 104,
+     "failures": []
+    },
+    {
+     "udi": 3235,
+     "air_k": 300.8,
+     "process_k": 309.4,
+     "rpm": 1489,
+     "torque_nm": 38.4,
+     "tool_wear_min": 109,
+     "failures": []
+    },
+    {
+     "udi": 3236,
+     "air_k": 300.8,
+     "process_k": 309.4,
+     "rpm": 1946,
+     "torque_nm": 20.5,
+     "tool_wear_min": 111,
+     "failures": []
+    },
+    {
+     "udi": 3237,
+     "air_k": 300.8,
+     "process_k": 309.4,
+     "rpm": 1342,
+     "torque_nm": 62.4,
+     "tool_wear_min": 113,
+     "failures": [
+      "HDF"
+     ]
+    }
+   ]
+  },
+  "5": {
+   "product_type": "L",
+   "readings": [
+    {
+     "udi": 3201,
+     "air_k": 300.1,
+     "process_k": 309.2,
+     "rpm": 1454,
+     "torque_nm": 44.4,
+     "tool_wear_min": 19,
+     "failures": []
+    },
+    {
+     "udi": 3202,
+     "air_k": 300.2,
+     "process_k": 309.1,
+     "rpm": 1479,
+     "torque_nm": 47.0,
+     "tool_wear_min": 22,
+     "failures": []
+    },
+    {
+     "udi": 3203,
+     "air_k": 300.2,
+     "process_k": 309.2,
+     "rpm": 1430,
+     "torque_nm": 43.4,
+     "tool_wear_min": 24,
+     "failures": []
+    },
+    {
+     "udi": 3204,
+     "air_k": 300.1,
+     "process_k": 309.1,
+     "rpm": 1533,
+     "torque_nm": 38.0,
+     "tool_wear_min": 26,
+     "failures": []
+    },
+    {
+     "udi": 3205,
+     "air_k": 300.1,
+     "process_k": 309.0,
+     "rpm": 1404,
+     "torque_nm": 54.8,
+     "tool_wear_min": 29,
+     "failures": []
+    },
+    {
+     "udi": 3206,
+     "air_k": 300.1,
+     "process_k": 308.9,
+     "rpm": 1548,
+     "torque_nm": 38.4,
+     "tool_wear_min": 31,
+     "failures": []
+    },
+    {
+     "udi": 3207,
+     "air_k": 300.1,
+     "process_k": 309.0,
+     "rpm": 1612,
+     "torque_nm": 33.0,
+     "tool_wear_min": 34,
+     "failures": []
+    },
+    {
+     "udi": 3208,
+     "air_k": 300.2,
+     "process_k": 309.0,
+     "rpm": 1642,
+     "torque_nm": 31.2,
+     "tool_wear_min": 37,
+     "failures": []
+    },
+    {
+     "udi": 3209,
+     "air_k": 300.2,
+     "process_k": 309.1,
+     "rpm": 1406,
+     "torque_nm": 42.2,
+     "tool_wear_min": 40,
+     "failures": []
+    },
+    {
+     "udi": 3210,
+     "air_k": 300.3,
+     "process_k": 309.2,
+     "rpm": 1587,
+     "torque_nm": 31.4,
+     "tool_wear_min": 43,
+     "failures": []
+    }
+   ]
+  },
+  "6": {
+   "product_type": "M",
+   "readings": [
+    {
+     "udi": 4004,
+     "air_k": 302.1,
+     "process_k": 311.2,
+     "rpm": 1519,
+     "torque_nm": 39.3,
+     "tool_wear_min": 155,
+     "failures": []
+    },
+    {
+     "udi": 4005,
+     "air_k": 302.0,
+     "process_k": 311.1,
+     "rpm": 1373,
+     "torque_nm": 55.7,
+     "tool_wear_min": 157,
+     "failures": []
+    },
+    {
+     "udi": 4006,
+     "air_k": 302.0,
+     "process_k": 311.1,
+     "rpm": 1406,
+     "torque_nm": 48.8,
+     "tool_wear_min": 159,
+     "failures": []
+    },
+    {
+     "udi": 4007,
+     "air_k": 302.1,
+     "process_k": 311.2,
+     "rpm": 1492,
+     "torque_nm": 45.0,
+     "tool_wear_min": 162,
+     "failures": []
+    },
+    {
+     "udi": 4008,
+     "air_k": 302.1,
+     "process_k": 311.2,
+     "rpm": 1369,
+     "torque_nm": 50.8,
+     "tool_wear_min": 164,
+     "failures": []
+    },
+    {
+     "udi": 4009,
+     "air_k": 302.2,
+     "process_k": 311.2,
+     "rpm": 1471,
+     "torque_nm": 41.9,
+     "tool_wear_min": 166,
+     "failures": []
+    },
+    {
+     "udi": 4010,
+     "air_k": 302.2,
+     "process_k": 311.2,
+     "rpm": 1630,
+     "torque_nm": 36.0,
+     "tool_wear_min": 169,
+     "failures": []
+    },
+    {
+     "udi": 4011,
+     "air_k": 302.1,
+     "process_k": 311.1,
+     "rpm": 1605,
+     "torque_nm": 37.6,
+     "tool_wear_min": 171,
+     "failures": []
+    },
+    {
+     "udi": 4012,
+     "air_k": 302.2,
+     "process_k": 311.1,
+     "rpm": 1447,
+     "torque_nm": 52.1,
+     "tool_wear_min": 174,
+     "failures": []
+    },
+    {
+     "udi": 4013,
+     "air_k": 302.2,
+     "process_k": 311.2,
+     "rpm": 1360,
+     "torque_nm": 52.8,
+     "tool_wear_min": 176,
+     "failures": []
+    }
+   ]
+  },
+  "7": {
+   "product_type": "L",
+   "readings": [
+    {
+     "udi": 4818,
+     "air_k": 303.5,
+     "process_k": 312.1,
+     "rpm": 1674,
+     "torque_nm": 30.8,
+     "tool_wear_min": 0,
+     "failures": []
+    },
+    {
+     "udi": 4819,
+     "air_k": 303.6,
+     "process_k": 312.1,
+     "rpm": 1967,
+     "torque_nm": 20.9,
+     "tool_wear_min": 2,
+     "failures": []
+    },
+    {
+     "udi": 4820,
+     "air_k": 303.6,
+     "process_k": 312.2,
+     "rpm": 1696,
+     "torque_nm": 30.7,
+     "tool_wear_min": 5,
+     "failures": []
+    },
+    {
+     "udi": 4821,
+     "air_k": 303.6,
+     "process_k": 312.1,
+     "rpm": 1627,
+     "torque_nm": 32.5,
+     "tool_wear_min": 7,
+     "failures": []
+    },
+    {
+     "udi": 4822,
+     "air_k": 303.5,
+     "process_k": 311.9,
+     "rpm": 1405,
+     "torque_nm": 45.6,
+     "tool_wear_min": 10,
+     "failures": []
+    },
+    {
+     "udi": 4823,
+     "air_k": 303.5,
+     "process_k": 311.9,
+     "rpm": 1565,
+     "torque_nm": 38.9,
+     "tool_wear_min": 12,
+     "failures": []
+    },
+    {
+     "udi": 4824,
+     "air_k": 303.5,
+     "process_k": 311.9,
+     "rpm": 1493,
+     "torque_nm": 38.7,
+     "tool_wear_min": 14,
+     "failures": []
+    },
+    {
+     "udi": 4825,
+     "air_k": 303.4,
+     "process_k": 311.8,
+     "rpm": 1499,
+     "torque_nm": 45.0,
+     "tool_wear_min": 16,
+     "failures": []
+    },
+    {
+     "udi": 4826,
+     "air_k": 303.3,
+     "process_k": 311.8,
+     "rpm": 1692,
+     "torque_nm": 30.6,
+     "tool_wear_min": 18,
+     "failures": []
+    },
+    {
+     "udi": 4827,
+     "air_k": 303.4,
+     "process_k": 311.8,
+     "rpm": 2268,
+     "torque_nm": 15.8,
+     "tool_wear_min": 20,
+     "failures": []
+    }
+   ]
+  },
+  "8": {
+   "product_type": "M",
+   "readings": [
+    {
+     "udi": 5601,
+     "air_k": 302.8,
+     "process_k": 312.1,
+     "rpm": 1487,
+     "torque_nm": 36.6,
+     "tool_wear_min": 84,
+     "failures": []
+    },
+    {
+     "udi": 5602,
+     "air_k": 302.9,
+     "process_k": 312.2,
+     "rpm": 1605,
+     "torque_nm": 33.9,
+     "tool_wear_min": 86,
+     "failures": []
+    },
+    {
+     "udi": 5603,
+     "air_k": 302.9,
+     "process_k": 312.1,
+     "rpm": 1334,
+     "torque_nm": 54.7,
+     "tool_wear_min": 88,
+     "failures": []
+    },
+    {
+     "udi": 5604,
+     "air_k": 302.9,
+     "process_k": 312.2,
+     "rpm": 1340,
+     "torque_nm": 57.8,
+     "tool_wear_min": 90,
+     "failures": []
+    },
+    {
+     "udi": 5605,
+     "air_k": 302.9,
+     "process_k": 312.2,
+     "rpm": 1513,
+     "torque_nm": 37.8,
+     "tool_wear_min": 92,
+     "failures": []
+    },
+    {
+     "udi": 5606,
+     "air_k": 302.9,
+     "process_k": 312.2,
+     "rpm": 1510,
+     "torque_nm": 41.4,
+     "tool_wear_min": 94,
+     "failures": []
+    },
+    {
+     "udi": 5607,
+     "air_k": 302.9,
+     "process_k": 312.2,
+     "rpm": 1729,
+     "torque_nm": 23.6,
+     "tool_wear_min": 96,
+     "failures": []
+    },
+    {
+     "udi": 5608,
+     "air_k": 302.9,
+     "process_k": 312.2,
+     "rpm": 1745,
+     "torque_nm": 25.5,
+     "tool_wear_min": 98,
+     "failures": []
+    },
+    {
+     "udi": 5609,
+     "air_k": 303.1,
+     "process_k": 312.3,
+     "rpm": 1623,
+     "torque_nm": 31.6,
+     "tool_wear_min": 101,
+     "failures": []
+    },
+    {
+     "udi": 5610,
+     "air_k": 303.1,
+     "process_k": 312.4,
+     "rpm": 1378,
+     "torque_nm": 50.1,
+     "tool_wear_min": 104,
+     "failures": []
+    }
+   ]
+  },
+  "9": {
+   "product_type": "L",
+   "readings": [
+    {
+     "udi": 6401,
+     "air_k": 300.1,
+     "process_k": 309.7,
+     "rpm": 1601,
+     "torque_nm": 35.8,
+     "tool_wear_min": 160,
+     "failures": []
+    },
+    {
+     "udi": 6402,
+     "air_k": 300.0,
+     "process_k": 309.6,
+     "rpm": 1573,
+     "torque_nm": 39.7,
+     "tool_wear_min": 162,
+     "failures": []
+    },
+    {
+     "udi": 6403,
+     "air_k": 300.1,
+     "process_k": 309.6,
+     "rpm": 1584,
+     "torque_nm": 36.7,
+     "tool_wear_min": 165,
+     "failures": []
+    },
+    {
+     "udi": 6404,
+     "air_k": 300.1,
+     "process_k": 309.6,
+     "rpm": 1649,
+     "torque_nm": 33.6,
+     "tool_wear_min": 168,
+     "failures": []
+    },
+    {
+     "udi": 6405,
+     "air_k": 300.2,
+     "process_k": 309.7,
+     "rpm": 1183,
+     "torque_nm": 61.4,
+     "tool_wear_min": 170,
+     "failures": []
+    },
+    {
+     "udi": 6406,
+     "air_k": 300.1,
+     "process_k": 309.7,
+     "rpm": 2151,
+     "torque_nm": 17.5,
+     "tool_wear_min": 173,
+     "failures": []
+    },
+    {
+     "udi": 6407,
+     "air_k": 300.2,
+     "process_k": 309.8,
+     "rpm": 1526,
+     "torque_nm": 45.6,
+     "tool_wear_min": 175,
+     "failures": []
+    },
+    {
+     "udi": 6408,
+     "air_k": 300.3,
+     "process_k": 309.9,
+     "rpm": 1611,
+     "torque_nm": 29.0,
+     "tool_wear_min": 177,
+     "failures": []
+    },
+    {
+     "udi": 6409,
+     "air_k": 300.3,
+     "process_k": 309.9,
+     "rpm": 1601,
+     "torque_nm": 31.7,
+     "tool_wear_min": 180,
+     "failures": []
+    },
+    {
+     "udi": 6410,
+     "air_k": 300.3,
+     "process_k": 310.0,
+     "rpm": 1560,
+     "torque_nm": 40.8,
+     "tool_wear_min": 182,
+     "failures": []
+    }
+   ]
+  },
+  "10": {
+   "product_type": "L",
+   "readings": [
+    {
+     "udi": 7201,
+     "air_k": 300.0,
+     "process_k": 309.9,
+     "rpm": 1608,
+     "torque_nm": 33.4,
+     "tool_wear_min": 76,
+     "failures": []
+    },
+    {
+     "udi": 7202,
+     "air_k": 300.0,
+     "process_k": 309.8,
+     "rpm": 1474,
+     "torque_nm": 40.6,
+     "tool_wear_min": 78,
+     "failures": []
+    },
+    {
+     "udi": 7203,
+     "air_k": 300.0,
+     "process_k": 309.7,
+     "rpm": 1326,
+     "torque_nm": 61.9,
+     "tool_wear_min": 80,
+     "failures": []
+    },
+    {
+     "udi": 7204,
+     "air_k": 299.8,
+     "process_k": 309.6,
+     "rpm": 1434,
+     "torque_nm": 48.0,
+     "tool_wear_min": 82,
+     "failures": []
+    },
+    {
+     "udi": 7205,
+     "air_k": 299.8,
+     "process_k": 309.6,
+     "rpm": 1526,
+     "torque_nm": 41.7,
+     "tool_wear_min": 85,
+     "failures": []
+    },
+    {
+     "udi": 7206,
+     "air_k": 299.8,
+     "process_k": 309.7,
+     "rpm": 1483,
+     "torque_nm": 39.6,
+     "tool_wear_min": 87,
+     "failures": []
+    },
+    {
+     "udi": 7207,
+     "air_k": 299.8,
+     "process_k": 309.7,
+     "rpm": 1457,
+     "torque_nm": 51.9,
+     "tool_wear_min": 89,
+     "failures": []
+    },
+    {
+     "udi": 7208,
+     "air_k": 299.7,
+     "process_k": 309.6,
+     "rpm": 1540,
+     "torque_nm": 34.4,
+     "tool_wear_min": 91,
+     "failures": []
+    },
+    {
+     "udi": 7209,
+     "air_k": 299.8,
+     "process_k": 309.7,
+     "rpm": 1707,
+     "torque_nm": 29.1,
+     "tool_wear_min": 94,
+     "failures": []
+    },
+    {
+     "udi": 7210,
+     "air_k": 299.8,
+     "process_k": 309.7,
+     "rpm": 1624,
+     "torque_nm": 34.2,
+     "tool_wear_min": 96,
+     "failures": []
+    }
+   ]
+  },
+  "11": {
+   "product_type": "H",
+   "readings": [
+    {
+     "udi": 8001,
+     "air_k": 300.8,
+     "process_k": 312.0,
+     "rpm": 1443,
+     "torque_nm": 53.3,
+     "tool_wear_min": 151,
+     "failures": []
+    },
+    {
+     "udi": 8002,
+     "air_k": 300.8,
+     "process_k": 312.0,
+     "rpm": 1374,
+     "torque_nm": 50.2,
+     "tool_wear_min": 154,
+     "failures": []
+    },
+    {
+     "udi": 8003,
+     "air_k": 300.9,
+     "process_k": 312.1,
+     "rpm": 1851,
+     "torque_nm": 23.0,
+     "tool_wear_min": 156,
+     "failures": []
+    },
+    {
+     "udi": 8004,
+     "air_k": 300.8,
+     "process_k": 312.0,
+     "rpm": 1274,
+     "torque_nm": 67.3,
+     "tool_wear_min": 159,
+     "failures": []
+    },
+    {
+     "udi": 8005,
+     "air_k": 300.9,
+     "process_k": 312.0,
+     "rpm": 1533,
+     "torque_nm": 44.0,
+     "tool_wear_min": 162,
+     "failures": []
+    },
+    {
+     "udi": 8006,
+     "air_k": 300.8,
+     "process_k": 312.0,
+     "rpm": 1477,
+     "torque_nm": 37.3,
+     "tool_wear_min": 164,
+     "failures": []
+    },
+    {
+     "udi": 8007,
+     "air_k": 300.9,
+     "process_k": 312.1,
+     "rpm": 1462,
+     "torque_nm": 46.0,
+     "tool_wear_min": 166,
+     "failures": []
+    },
+    {
+     "udi": 8008,
+     "air_k": 301.0,
+     "process_k": 312.1,
+     "rpm": 1664,
+     "torque_nm": 28.4,
+     "tool_wear_min": 168,
+     "failures": []
+    },
+    {
+     "udi": 8009,
+     "air_k": 300.8,
+     "process_k": 311.9,
+     "rpm": 1414,
+     "torque_nm": 41.1,
+     "tool_wear_min": 171,
+     "failures": []
+    },
+    {
+     "udi": 8010,
+     "air_k": 300.9,
+     "process_k": 312.0,
+     "rpm": 2129,
+     "torque_nm": 17.8,
+     "tool_wear_min": 173,
+     "failures": []
+    }
+   ]
+  },
+  "12": {
+   "product_type": "L",
+   "readings": [
+    {
+     "udi": 8801,
+     "air_k": 297.4,
+     "process_k": 308.5,
+     "rpm": 1475,
+     "torque_nm": 47.2,
+     "tool_wear_min": 69,
+     "failures": []
+    },
+    {
+     "udi": 8802,
+     "air_k": 297.4,
+     "process_k": 308.6,
+     "rpm": 1488,
+     "torque_nm": 36.4,
+     "tool_wear_min": 71,
+     "failures": []
+    },
+    {
+     "udi": 8803,
+     "air_k": 297.4,
+     "process_k": 308.6,
+     "rpm": 1524,
+     "torque_nm": 43.1,
+     "tool_wear_min": 73,
+     "failures": []
+    },
+    {
+     "udi": 8804,
+     "air_k": 297.4,
+     "process_k": 308.5,
+     "rpm": 1486,
+     "torque_nm": 48.6,
+     "tool_wear_min": 75,
+     "failures": []
+    },
+    {
+     "udi": 8805,
+     "air_k": 297.5,
+     "process_k": 308.6,
+     "rpm": 1255,
+     "torque_nm": 60.7,
+     "tool_wear_min": 77,
+     "failures": []
+    },
+    {
+     "udi": 8806,
+     "air_k": 297.4,
+     "process_k": 308.6,
+     "rpm": 1469,
+     "torque_nm": 42.6,
+     "tool_wear_min": 80,
+     "failures": []
+    },
+    {
+     "udi": 8807,
+     "air_k": 297.4,
+     "process_k": 308.5,
+     "rpm": 1692,
+     "torque_nm": 34.3,
+     "tool_wear_min": 83,
+     "failures": []
+    },
+    {
+     "udi": 8808,
+     "air_k": 297.4,
+     "process_k": 308.6,
+     "rpm": 1604,
+     "torque_nm": 32.8,
+     "tool_wear_min": 85,
+     "failures": []
+    },
+    {
+     "udi": 8809,
+     "air_k": 297.4,
+     "process_k": 308.6,
+     "rpm": 1446,
+     "torque_nm": 48.1,
+     "tool_wear_min": 88,
+     "failures": []
+    },
+    {
+     "udi": 8810,
+     "air_k": 297.3,
+     "process_k": 308.5,
+     "rpm": 1503,
+     "torque_nm": 43.3,
+     "tool_wear_min": 90,
+     "failures": []
+    }
+   ]
+  }
+ }
+}
