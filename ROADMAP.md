@@ -100,13 +100,13 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 
   | | Whole answer (Day 4) | Streamed |
   |---|---|---|
-  | Median first audio | 3.3 s | **1.3 s** |
-  | Range of file medians | 2.5–5.1 s | 1.0–2.4 s |
+  | Median first audio | 2.8 s | **1.2 s** |
+  | Range of file medians | 2.3–4.0 s | 1.0–2.3 s |
 
-  The gain grows with the answer length: the 24 s status answer (de_01) went from 5.1 s to 1.3 s. Ticket answers gain least (3.0 s → 2.4 s), because the first sentence only comes after the tool round. With streaming, the first audio comes ~0.5 s after the first LLM token: the LLM writes the first sentence, and Piper synthesizes it in ~0.2 s.
+  The gain grows with the answer length: the 22 s status answer (de_01) went from 4.0 s to 1.2 s. Ticket answers gain least (2.8 s → 2.3 s for de_02), because the first sentence only comes after the tool round. With streaming, the first audio comes ~0.5 s after the first LLM token: the LLM writes the first sentence, and Piper synthesizes it in ~0.2 s.
 - **Open issues for Day 8:**
   - STT (~5–8 s on CPU, varying with background load) is now by far the largest stage. Without it, first audio is already under the 2 s target.
-  - Answers are still long (up to 26 s of speech). Streaming hides this for the first audio, but the user still has to listen to all of it.
+  - Answers are still long (up to 22 s of speech). Streaming hides this for the first audio, but the user still has to listen to all of it.
 
 ---
 
