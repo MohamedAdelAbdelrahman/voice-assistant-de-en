@@ -129,12 +129,35 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
   - "Warum steht Maschine 4?" got no tool call (the model asked for more details), and "Is machine 8 running okay?" called `get_line_status` with line 8. Machine questions without a sensor word are the weak spot. The eval will show how often this happens.
   - German answers contain decimals with a point ("40.8 Nm"). Check how Piper reads them.
 
-### Day 7 · Thu 2026-12-03 · Evaluation scripts + baseline (3 h) ⬜ → **M3**
-- [ ] `eval/wer.py`: compute WER with `jiwer` and text normalization (case, punctuation, numbers), per language
-- [ ] `eval/function_accuracy.py`: score whether the right function was called, whether the arguments match exactly, and whether the language was detected correctly
-- [ ] `eval/latency.py`: run every file N times and report p50/p95 for VAD, STT, LLM first token, first audio and total
-- [ ] Save the baseline numbers to `results/baseline.md`
+### Day 7 · Thu 2026-12-03 · Evaluation scripts + baseline (3 h) ✅ → **M3 reached**
+- [x] `eval/wer.py`: compute WER with `jiwer` and text normalization (case, punctuation, numbers), per language
+- [x] `eval/function_accuracy.py`: score whether the right function was called, whether the arguments match exactly, and whether the language was detected correctly
+- [x] `eval/latency.py`: run every file N times and report p50/p95 for VAD, STT, LLM first token, first audio and total
+- [x] Save the baseline numbers to `results/baseline.md`
 - **Commit:** `eval: WER, function-call accuracy, latency p50/p95 baseline`
+- **Method:** `python -m eval.latency --reps 3` plays each of the 60 recordings, followed by 1.5 s of silence, into the end-of-speech detector frame by frame, as a microphone would. The clock starts at the last speech frame, so the 500 ms end-of-speech wait counts toward first audio. It then runs VAD trim, STT and the streamed LLM → Piper answer, and writes one JSON line per run. Every tool question is also answered once from its reference text, which separates STT errors from LLM errors. The runner also flags turns that were cut off, when there is speech after the detected end. `python -m eval.baseline` writes [results/baseline.md](results/baseline.md), and a hand-written findings section survives regeneration. Normalization for WER: case, punctuation, hyphens, letter/digit splits ("E204" = "E-204") and number words up to 50 → digits. 25 new tests cover the scoring.
+- **Baseline** (180 runs from audio, 161 of them with an LLM answer):
+
+  | | p50 | p95 |
+  |---|---|---|
+  | STT | 4.0 s | 17.7 s |
+  | LLM first token (from end of speech) | 6.8 s | 19.1 s |
+  | **First audio** | **7.4 s** | **19.3 s** |
+
+  | | DE | EN |
+  |---|---|---|
+  | WER | 60.6% | 19.5% |
+  | Right tool + arguments, from audio | 42% | 76% |
+  | Right tool + arguments, from text | 92% | 92% |
+
+- **Findings:**
+  - STT is 58% of the time to first audio, the LLM tool round 28%.
+  - STT has a long tail. When Whisper's most likely language is neither German nor English, `stt.py` transcribes the file a second time, and one cut-off fragment took 50–60 s.
+  - The 500 ms end-of-speech threshold cuts off 17 of 60 sentences, 13 of them German, because the speaker pauses mid-sentence.
+  - 10 of 30 German files were detected as English.
+  - From clean text the LLM gets 92% right in both languages, so speech recognition costs 50 points in German and 16 in English.
+  - The 0.7 s to first token measured on Day 5 came from asking the same transcript several times in a row, which Ollama had cached. A new question takes ~1.9 s.
+- **Day 8 order:** (1) choose DE/EN in one STT pass, (2) end-of-speech threshold, (3) faster STT setup + plant vocabulary in `initial_prompt`, (4) LLM time to first token.
 
 ### Day 8 · Fri 2026-12-04 · Optimization (3 h) ⬜
 Optimize the slowest stage first, based on the Day 7 measurements.
@@ -184,17 +207,17 @@ Goal: any company can use the assistant by adding its own documents and settings
 
 | Stage | Baseline p50 | Baseline p95 | Optimized p50 | Optimized p95 |
 |---|---|---|---|---|
-| VAD (end-of-speech) | | | | |
-| STT | | | | |
-| LLM first token | | | | |
-| First audio | | | | |
+| VAD (end-of-speech) | 0.51 s | 0.54 s | | |
+| STT | 3.99 s | 17.69 s | | |
+| LLM first token | 6.82 s | 19.06 s | | |
+| First audio | 7.36 s | 19.34 s | | |
 | **Target: first audio p95 ≤ 2.0 s** | | | | |
 
 | Metric | DE | EN |
 |---|---|---|
-| Word error rate | | |
-| Language detection accuracy | | |
-| Function-call accuracy (name + args) | | |
+| Word error rate | 60.6% | 19.5% |
+| Language detection accuracy | 20/30 | 30/30 |
+| Function-call accuracy (name + args) | 42% (audio) · 92% (text) | 76% (audio) · 92% (text) |
 | Route accuracy (tool / document / general / interpreter) | | |
 | Interpreter chrF (into this language) | | |
 
