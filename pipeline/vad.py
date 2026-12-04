@@ -151,7 +151,7 @@ class EndOfSpeechDetector:
 
     def __init__(
         self,
-        silence_ms: int = 500,
+        silence_ms: int = 1000,  # Day 8: 500 ms cut off 17 of 60 test sentences, 1000 ms 2
         threshold: float = 0.5,
         min_speech_ms: int = 150,
         model: SileroModel | None = None,

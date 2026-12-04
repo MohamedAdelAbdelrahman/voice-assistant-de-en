@@ -132,6 +132,37 @@ def execute_tool(
     return out
 
 
+_LANG_KEYS = ("de", "en")
+
+
+def compact_tool_result(out: Any, lang: str) -> str:
+    """Tool result as the LLM should read it: reply language only, no empty fields.
+
+    The model has to read every token of a tool result before it can answer, and on
+    the laptop GPU that costs ~5.5 ms per token (Day 8 profile). Tool results carry
+    German and English texts side by side (``message_de``/``message_en``,
+    ``{"de": ..., "en": ...}``); keeping only the reply language and writing compact
+    JSON roughly halves an alarm list. The full result stays in ``TurnResult``.
+    """
+    other = [x for x in _LANG_KEYS if x != lang]
+
+    def walk(v: Any) -> Any:
+        if isinstance(v, dict):
+            if lang in v and set(v) - {lang} <= set(other):
+                return walk(v[lang])  # {"de": "...", "en": "..."} -> "..."
+            d = {}
+            for k, x in v.items():
+                if x is None or k == "filters" or k in other or any(k.endswith("_" + o) for o in other):
+                    continue
+                d[k.removesuffix("_" + lang) if k.endswith("_" + lang) else ("text" if k == lang else k)] = walk(x)
+            return d
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        return v
+
+    return json.dumps(walk(out), ensure_ascii=False, separators=(",", ":"))
+
+
 def make_assistant(backend: str = "ollama", model: str | None = None, **kwargs: Any):
     """Create the assistant for a backend: 'ollama' (local, free) or 'claude' (cloud API)."""
     if backend == "claude":

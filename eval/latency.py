@@ -196,7 +196,7 @@ def main() -> None:
     ap.add_argument("--text-reps", type=int, default=1)
     ap.add_argument("--stt-model", default="small")
     ap.add_argument("--beam-size", type=int, default=5)
-    ap.add_argument("--silence-ms", type=int, default=500)
+    ap.add_argument("--silence-ms", type=int, default=1000)
     ap.add_argument("--llm-model", default=None)
     ap.add_argument("--out", default="results/eval_raw.jsonl")
     ap.add_argument("--summary", action="store_true", help="only print p50/p95 of an existing raw file")

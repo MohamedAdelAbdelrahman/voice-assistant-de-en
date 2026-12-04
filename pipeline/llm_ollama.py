@@ -7,13 +7,17 @@ backend answers.
 Latency notes:
 * ``keep_alive`` keeps the model in (V)RAM between turns - reloading costs seconds;
 * the system prompt + tools are identical on every request, so Ollama can reuse
-  the KV cache for that prefix instead of re-reading ~1.5k tokens each time;
+  the KV cache for that prefix instead of re-reading ~1.2k tokens each time.
+  That only holds if no other system message is ever sent: Ollama joins *all*
+  system messages into the system block at the top of the prompt, before the
+  tool definitions. Until Day 8 the reply-language note was a system message, so
+  every tool round changed the top of the prompt and the answer request re-read
+  everything (1.4 s median). The note is now a user-role message at the end;
 * thinking is switched off (``think=False``): short lookups don't need it and
   thinking tokens would delay the first spoken word.
 """
 from __future__ import annotations
 
-import json
 import time
 from typing import Any, Callable, Iterator
 
@@ -22,7 +26,7 @@ import ollama
 
 from functions.manual import manual_intent
 from functions.tools import ShopFloor, openai_tools
-from pipeline.llm import APOLOGY, LANG_NAMES, SYSTEM_PROMPT, TurnResult, execute_tool
+from pipeline.llm import APOLOGY, LANG_NAMES, SYSTEM_PROMPT, TurnResult, compact_tool_result, execute_tool
 from pipeline.timing import LatencyLog
 
 # Chosen on 6 DE/EN test questions (GTX 1650, 4 GB):
@@ -30,6 +34,15 @@ from pipeline.timing import LatencyLog
 #   qwen3:4b-instruct  1/6 - answered from imagination instead of calling tools
 #   qwen3:4b           writes its reasoning into the answer despite think=False (minutes per turn)
 DEFAULT_OLLAMA_MODEL = "qwen2.5:3b"
+
+
+def _language_note(lang: str) -> dict[str, str]:
+    """Reply-language reminder, sent as the last message before the model writes.
+
+    User role, not system: see the module docstring (system messages would break
+    the prompt cache). Ollama merges it with a directly preceding user message.
+    """
+    return {"role": "user", "content": f"Reply in {LANG_NAMES[lang]}."}
 
 
 class OllamaAssistant:
@@ -85,7 +98,7 @@ class OllamaAssistant:
         t0 = time.perf_counter()
         start_len = len(self.history)
         self.history.append({"role": "user", "content": text})
-        self.history.append({"role": "system", "content": f"Reply in {LANG_NAMES[lang]}."})
+        self.history.append(_language_note(lang))
         if self.route_manual and manual_intent(text):
             self._prefetch_manual(text, lang, result)
 
@@ -98,11 +111,11 @@ class OllamaAssistant:
                     name, args = tc.function.name, tc.function.arguments
                     out = execute_tool(self.shop, name, args, self.confirm, result, self.log)
                     self.history.append(
-                        {"role": "tool", "tool_name": name, "content": json.dumps(out, ensure_ascii=False)}
+                        {"role": "tool", "tool_name": name, "content": compact_tool_result(out, lang)}
                     )
                 # Tool results contain German names and texts; a 3B model drifts into German
                 # unless the reply language is repeated right before it writes the answer.
-                self.history.append({"role": "system", "content": f"Reply in {LANG_NAMES[lang]}."})
+                self.history.append(_language_note(lang))
         except (ollama.ResponseError, httpx.HTTPError, ConnectionError) as e:
             result.error = f"{type(e).__name__}: {e}"
             del self.history[start_len:]  # keep history consistent
@@ -133,8 +146,8 @@ class OllamaAssistant:
         result.prefetched = True
         self.history += [
             {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "ask_manual", "arguments": args}}]},
-            {"role": "tool", "tool_name": "ask_manual", "content": json.dumps(out, ensure_ascii=False)},
-            {"role": "system", "content": f"Reply in {LANG_NAMES[lang]}."},
+            {"role": "tool", "tool_name": "ask_manual", "content": compact_tool_result(out, lang)},
+            _language_note(lang),
         ]
 
     def _one_request(self, result: TurnResult, t0: float):

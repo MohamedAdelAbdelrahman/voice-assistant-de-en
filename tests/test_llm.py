@@ -165,3 +165,24 @@ def test_fallback_enabled_for_opus():
     a, client = make([([text_block("x")], "end_turn")], model="claude-opus-5-5")
     a.respond("q", "en")
     assert client.requests[0]["fallbacks"] == "default"
+
+
+def test_compact_tool_result_keeps_only_the_reply_language():
+    import json
+
+    from pipeline.llm import compact_tool_result
+
+    out = {
+        "filters": {"line_id": 3, "severity": None},
+        "count": 1,
+        "alarms": [{"code": "E-513", "message_de": "Not-Aus ausgelöst", "message_en": "Emergency stop triggered",
+                    "raised_at": None}],
+        "assessment": {"de": "Auffällig.", "en": "Problem."},
+        "failures": [{"de": "Wärmeabfuhr-Ausfall", "en": "heat dissipation failure", "code": "HDF"}],
+    }
+    en = json.loads(compact_tool_result(out, "en"))
+    assert en == {"count": 1, "alarms": [{"code": "E-513", "message": "Emergency stop triggered"}],
+                  "assessment": "Problem.", "failures": [{"text": "heat dissipation failure", "code": "HDF"}]}
+    de = compact_tool_result(out, "de")
+    assert "Not-Aus ausgelöst" in de and "Emergency" not in de and ": " not in de
+    assert out["alarms"][0]["message_en"]  # the original is not changed
