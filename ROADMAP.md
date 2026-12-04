@@ -159,14 +159,40 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
   - The 0.7 s to first token measured on Day 5 came from asking the same transcript several times in a row, which Ollama had cached. A new question takes ~1.9 s.
 - **Day 8 order:** (1) choose DE/EN in one STT pass, (2) end-of-speech threshold, (3) faster STT setup + plant vocabulary in `initial_prompt`, (4) LLM time to first token.
 
-### Day 8 · Fri 2026-12-04 · Optimization (3 h) ⬜
+### Day 8 · Fri 2026-12-04 · Optimization (3 h) ✅
 Optimize the slowest stage first, based on the Day 7 measurements.
-- [ ] STT: try a smaller model, `compute_type="int8"`, a lower `beam_size`, and `initial_prompt` with machine vocabulary (this can also lower WER)
-- [ ] VAD: tune the end-of-speech silence threshold
-- [ ] LLM: shorter prompt, smaller model, `keep_alive`, warm-up call
-- [ ] TTS: check the time to first sentence and the Piper settings
-- [ ] Re-run the evaluation after each change and keep a before/after row for each one in `results/latency.md`
-- **Commit:** `perf: <change> — first audio p95 X.Xs → Y.Ys`
+- [x] STT: try a smaller model, `compute_type="int8"`, a lower `beam_size`, and `initial_prompt` with machine vocabulary (this can also lower WER)
+- [x] VAD: tune the end-of-speech silence threshold
+- [x] LLM: shorter prompt, smaller model, `keep_alive`, warm-up call
+- [ ] TTS: check the time to first sentence and the Piper settings. Only measured (0.4–0.5 s median, 7% of the total), not tuned, because it's the smallest stage
+- [x] Re-run the evaluation after each change and keep a before/after row for each one in `results/latency.md`
+- **Commit:** `perf: one-pass STT, encoder reuse, 1 s end of speech, compact tool results — first audio p95 19.3s → 8.7s`
+- **Result** ([results/latency.md](results/latency.md), full report [results/day8.md](results/day8.md)):
+
+  | | Day 7 | Day 8 |
+  |---|---|---|
+  | First audio p50 / p95 | 7.4 s / 19.3 s | **6.9 s / 8.7 s** |
+  | STT p50 / p95 | 4.0 s / 17.7 s | 3.5 s / 4.2 s (2.1 s / 2.4 s with the laptop not short of RAM) |
+  | WER DE / EN | 60.6% / 19.5% | **26.7% / 9.1%** |
+  | German detected as German | 20/30 | **30/30** |
+  | Right tool + arguments from audio, DE / EN | 42% / 76% | **60% / 82%** |
+
+- **What changed:**
+  - STT picks DE or EN from one detection pass and transcribes once. That removed the 20–60 s outliers.
+  - Language detection and transcription now share one encoder run. The encoder processes a full 30 s window (~1.5 s on this CPU) for any question length, and faster-whisper fed the two steps windows one frame apart, so it ran twice. Saves 1.3 s.
+  - Only temperature 0 is used (no re-decoding at higher temperatures).
+  - German gets a ×300 weight in the DE/EN choice: 30/30 German detected and no English lost, on these recordings.
+  - Plant vocabulary goes into the initial prompt.
+  - End of speech after 1000 ms of silence instead of 500 ms. 2 sentences cut off instead of 17. Costs 0.5 s, buys most of the WER gain.
+  - LLM: the reply-language note was a system message, which Ollama moves to the top of the prompt. It is now a user message at the end. Tool results go to the model in the reply language only, as compact JSON. Time to first token on reference text: p50 2.2 → 1.8 s, p95 3.4 → 2.35 s.
+- **Rejected:** `base` model (−1.2 s, but English WER doubles and 7 English files are detected as German); beam size 1 (−0.2 s, +2 WER points); more CPU threads (slower).
+- **Findings:**
+  - Target still not reached (0 of 162 runs under 2 s). With STT at zero it would still be ~3.5 s, because end of speech (1.0 s), the LLM tool round (2.0 s) and the first sentence (0.5 s) add up. Further gains need architecture changes, listed in `results/latency.md`: transcribe while the user speaks, route clear data questions without the tool-call request, short acknowledgement.
+  - The laptop had 0.5–0.9 GB of free RAM during the full run, and STT on the same files was ~1 s slower than earlier in the session.
+  - The German weight is tuned on the eval recordings (one speaker) and needs checking on new voices.
+  - Answers sometimes contain lists, markdown and alarm IDs ("A-1004"), which Piper reads out. Clean that up with the live UI on Day 9.
+  - de_03 from text now calls `list_alarms` instead of `get_line_status` (DE from text 92% → 88%).
+- **New tools:** `eval/stt_sweep.py` (compare STT settings in minutes instead of a 40 min full run) and `eval/llm_profile.py` (Ollama's own timings per request: tokens read and generated).
 
 ### Day 9 · Mon 2026-12-07 · Live push-to-talk + safety (3 h) ⬜ → **M4**
 - [ ] `server/`: Gradio app (or FastAPI + WebSocket) with push-to-talk from the microphone in DE and EN
