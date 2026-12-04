@@ -47,10 +47,14 @@ def test_tool_loop():
     tool_msg, reminder = client.requests[1]["messages"][-2:]
     assert tool_msg["role"] == "tool" and '"stopped"' in tool_msg["content"]
     # language repeated after tool results (German data made the 3B model drift)
-    assert reminder == {"role": "system", "content": "Reply in German."}
+    assert reminder == {"role": "user", "content": "Reply in German."}
     assert client.requests[0]["think"] is False
     assert client.requests[0]["messages"][0]["role"] == "system"
-    assert client.requests[0]["messages"][-1] == {"role": "system", "content": "Reply in German."}
+    assert client.requests[0]["messages"][-1] == {"role": "user", "content": "Reply in German."}
+    # The only system message is the first one: Ollama moves every system message
+    # into the top block, so another one would invalidate the cached prompt prefix.
+    for req in client.requests:
+        assert [m["role"] for m in req["messages"]].count("system") == 1
 
 
 def test_leading_whitespace_stripped_and_space_between_rounds():
@@ -87,7 +91,7 @@ def test_no_prefetch_for_status_questions_or_when_disabled():
     assert not a.respond("Wie ist der Status von Linie 2?", "de").prefetched
     a, client = make([chunks("Ok.")], route_manual=False)
     assert not a.respond("How do I reset the emergency stop?", "en").prefetched
-    assert client.requests[0]["messages"][-1]["role"] == "system"
+    assert client.requests[0]["messages"][-1] == {"role": "user", "content": "Reply in English."}
 
 
 def test_no_prefetch_when_the_handbook_has_nothing():

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from faster_whisper import WhisperModel, decode_audio
+from faster_whisper.audio import pad_or_trim
 
 SAMPLE_RATE = 16_000
 
@@ -81,6 +82,48 @@ def _read_float_wav(path: Path) -> tuple[np.ndarray, int, int]:
     return np.frombuffer(samples, dtype="<f4").astype(np.float32), sr, ch
 
 
+# Whisper's default (no longer ours): re-decode at rising temperatures when the output looks like a
+# loop (compression ratio) or has a low log probability. On short, noisy shop-floor
+# questions that can mean six beam searches for one fragment. Since Day 8 only
+# temperature 0 is used: same WER on the test recordings, no 20 s outliers.
+DEFAULT_TEMPERATURES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
+
+# Whisper leans to English: on the Day 7 recordings (non-native speaker) 10 of 30
+# German sentences came out as English, with p(de) / p(en) between 0.008 and 0.27,
+# while no English sentence went above 0.001. Weighting German by 300 puts the
+# decision at p(de) / p(en) = 1/300. Tuned on those 60 files (one speaker): check it
+# on new voices, and set {} for a plant where both languages are equally common.
+DEFAULT_LANGUAGE_WEIGHTS = {"de": 300.0}
+
+# Plant vocabulary as Whisper's initial prompt, per language. Against the Day 7
+# mishearings ("Licket", "Linear", "Piket", "Wartungsspecket"): German WER 31% → 27%,
+# English 12% → 9% on the test recordings. Day 10 moves this into the company config.
+DEFAULT_PROMPTS = {
+    "de": "Linie 3, Maschine 7, Ticket, Wartungsticket, Alarm, Priorität hoch, Spindel, Werkzeugverschleiß, Not-Aus.",
+    "en": "Line 3, machine 7, ticket, maintenance ticket, alarm, high priority, spindle, tool wear, emergency stop.",
+}
+
+
+class _CachedEncoderWhisper(WhisperModel):
+    """WhisperModel that remembers the last encoder output.
+
+    The encoder (a full 30 s window, ~1.5 s for ``small`` on this CPU) is most of the
+    STT time. Language detection and transcription both encode the same window, so
+    with this cache an utterance is encoded once instead of twice.
+    """
+
+    _cache_key: np.ndarray | None = None
+    _cache_out = None
+
+    def encode(self, features: np.ndarray):
+        key = features if features.ndim == 3 else features[None]
+        if self._cache_key is not None and self._cache_key.shape == key.shape and np.array_equal(self._cache_key, key):
+            return self._cache_out
+        out = super().encode(features)
+        self._cache_key, self._cache_out = key.copy(), out
+        return out
+
+
 class SpeechToText:
     def __init__(
         self,
@@ -89,46 +132,70 @@ class SpeechToText:
         compute_type: str = "int8",
         languages: tuple[str, ...] = ("de", "en"),
         beam_size: int = 5,
-        initial_prompt: str | None = None,
+        initial_prompt: str | dict[str, str] | None = DEFAULT_PROMPTS,
+        temperatures: tuple[float, ...] = (0.0,),
+        cpu_threads: int = 0,
+        language_weights: dict[str, float] | None = None,
     ) -> None:
-        self.model = WhisperModel(model_size, device=device, compute_type=compute_type)
+        self.model = _CachedEncoderWhisper(model_size, device=device, compute_type=compute_type, cpu_threads=cpu_threads)
+        self.model_size = model_size
         self.languages = languages
         self.beam_size = beam_size
+        # One prompt for all languages, or one per language ({"de": ..., "en": ...}).
         self.initial_prompt = initial_prompt
+        self.temperatures = tuple(temperatures)
+        self.language_weights = DEFAULT_LANGUAGE_WEIGHTS if language_weights is None else language_weights
 
     def warmup(self) -> None:
         """Run one dummy pass so the first real request isn't slowed by lazy init."""
         self.transcribe(np.zeros(SAMPLE_RATE, dtype=np.float32), language="en")
 
+    def detect_language(self, audio: np.ndarray) -> tuple[str, float]:
+        """Most likely allowed language and its probability, from one detection pass.
+
+        Whisper knows ~100 languages; on the shop floor only DE/EN are accepted, so the
+        choice is made from the (weighted) probabilities of those two, never by
+        re-transcribing. The returned probability is Whisper's, unweighted.
+        """
+        # Encode exactly the window transcribe() will encode first (it drops the last
+        # feature frame), so the encoder cache turns its encode into a lookup.
+        fe = self.model.feature_extractor
+        features = fe(audio)
+        first = pad_or_trim(features[:, : min(fe.nb_max_frames, features.shape[-1] - 1)])
+        results = self.model.model.detect_language(self.model.encode(first))[0]
+        all_probs = [(token[2:-2], prob) for token, prob in results]
+        probs = dict(all_probs)
+        best = max(self.languages, key=lambda lang: probs.get(lang, 0.0) * self.language_weights.get(lang, 1.0))
+        return best, float(probs.get(best, 0.0))
+
     def transcribe(self, audio: np.ndarray, language: str | None = None) -> Transcript:
-        text, info, segs = self._run(audio, language)
-
-        # Whisper knows ~100 languages; on the shop floor we only accept DE/EN.
-        # If detection picks something else, re-run with the most likely allowed one.
-        if language is None and info.language not in self.languages:
-            probs = dict(info.all_language_probs or [])
-            best = max(self.languages, key=lambda lang: probs.get(lang, 0.0))
-            text, info, segs = self._run(audio, best)
-            info_prob = probs.get(best, 0.0)
+        if language is None:
+            language, prob = self.detect_language(audio)
         else:
-            info_prob = info.language_probability
-
+            prob = 1.0
+        text, segs = self._run(audio, language)
         return Transcript(
             text=text,
-            language=info.language,
-            language_prob=round(float(info_prob), 3),
+            language=language,
+            language_prob=round(prob, 3),
             audio_s=round(len(audio) / SAMPLE_RATE, 2),
             segments=segs,
         )
 
-    def _run(self, audio: np.ndarray, language: str | None):
-        segments, info = self.model.transcribe(
+    def _prompt(self, language: str) -> str | None:
+        if isinstance(self.initial_prompt, dict):
+            return self.initial_prompt.get(language)
+        return self.initial_prompt
+
+    def _run(self, audio: np.ndarray, language: str):
+        segments, _ = self.model.transcribe(
             audio,
             language=language,
             beam_size=self.beam_size,
-            initial_prompt=self.initial_prompt,
+            initial_prompt=self._prompt(language),
+            temperature=list(self.temperatures),
             condition_on_previous_text=False,
         )
         segs = [{"start": s.start, "end": s.end, "text": s.text.strip()} for s in segments]
         text = " ".join(s["text"] for s in segs).strip()
-        return text, info, segs
+        return text, segs
