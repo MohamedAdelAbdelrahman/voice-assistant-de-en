@@ -59,7 +59,8 @@ line, otherwise medium unless they say otherwise. The app asks the user to confi
 
 Which tool:
 - Current state (status of a line, which alarms are active, OEE, output): \
-get_line_status or list_alarms.
+get_line_status or list_alarms. With more than three alarms, say how many there are \
+and name only the critical ones.
 - Sensor values of one machine (temperature, speed, torque, power, tool wear) or why \
 it has a problem or is stopped: get_machine_telemetry. Follow its assessment: \
 mention a warning or failure if there is one, and never call values a problem that \
@@ -106,29 +107,49 @@ class TurnResult:
     cache_read_tokens: int = 0
     error: str | None = None
     prefetched: bool = False  # ask_manual ran before the LLM (intent router), not chosen by it
+    # A data-changing tool call the confirm callback deferred: the turn ends without an
+    # LLM answer and the app asks the user (Day 9). Run it later with shop.call().
+    pending: ToolCall | None = None
+
+
+# Tool result the model sees for a deferred call (only matters if the history is reused).
+AWAITING_CONFIRMATION = {"status": "awaiting_confirmation",
+                         "note": "Not done yet. The app asks the user to confirm."}
+
+# Confirm callback: True = run, False = declined, None = defer (ask the user, end the turn).
+Confirm = Callable[[str, dict[str, Any]], "bool | None"]
 
 
 def execute_tool(
     shop: ShopFloor,
     name: str,
     args: Any,
-    confirm: Callable[[str, dict[str, Any]], bool] | None,
+    confirm: Confirm | None,
     result: TurnResult,
     log: LatencyLog | None,
 ) -> dict[str, Any]:
-    """Run one tool call (shared by all LLM backends) and record it on the turn."""
+    """Run one tool call (shared by all LLM backends) and record it on the turn.
+
+    A data-changing tool goes through ``confirm`` first. If it returns None the call
+    is not run but stored as ``result.pending``; the backend then ends the turn.
+    """
     t = time.perf_counter()
+    decision: bool | None = True
     if not isinstance(args, dict):
         out = {"error": "INVALID_JSON: arguments must be a JSON object"}
         args = {}
-    elif name in MUTATING_TOOLS and confirm and not confirm(name, args):
-        out = {"error": "The user declined. Nothing was changed."}
+    elif name in MUTATING_TOOLS and confirm and (decision := confirm(name, args)) is not True:
+        out = dict(AWAITING_CONFIRMATION) if decision is None else {"error": "The user declined. Nothing was changed."}
     else:
         out = shop.call(name, args)
     ms = round((time.perf_counter() - t) * 1000, 2)
-    result.tool_calls.append(ToolCall(name, args, out, ms))
+    call = ToolCall(name, args, out, ms)
+    result.tool_calls.append(call)
+    if decision is None and result.pending is None:
+        result.pending = call
     if log:
-        log._write({"stage": "tool", "ms": ms, "tool": name, "ok": "error" not in out})
+        log._write({"stage": "tool", "ms": ms, "tool": name, "ok": "error" not in out,
+                    **({"pending": True} if decision is None else {})})
     return out
 
 
@@ -190,7 +211,7 @@ class Assistant:
         effort: str = "low",
         client: Any | None = None,
         log: LatencyLog | None = None,
-        confirm: Callable[[str, dict[str, Any]], bool] | None = None,
+        confirm: Confirm | None = None,
         max_tool_rounds: int = 4,
         max_tokens: int = 16000,
     ) -> None:
@@ -200,7 +221,7 @@ class Assistant:
         self.client = client or anthropic.Anthropic(timeout=30.0, max_retries=2)
         self.log = log
         # Called before a data-changing tool runs; None = auto-approve (offline/file mode).
-        # The live UI (Day 9) passes a callback that asks the user.
+        # The live UI (Day 9) passes one that defers the call, see ``execute_tool``.
         self.confirm = confirm
         self.max_tool_rounds = max_tool_rounds
         self.max_tokens = max_tokens
@@ -271,6 +292,8 @@ class Assistant:
                 self.history.append({"role": "user", "content": [
                     self._run_tool(b, result) for b in tool_uses
                 ]})
+                if result.pending:
+                    break  # the app asks the user to confirm; no LLM answer this turn
         except (anthropic.APIConnectionError, anthropic.APIStatusError, ValueError) as e:
             result.error = f"{type(e).__name__}: {e}"
             # Leave the history consistent: drop the unanswered turn.

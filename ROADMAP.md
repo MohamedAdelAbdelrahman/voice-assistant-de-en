@@ -194,12 +194,32 @@ Optimize the slowest stage first, based on the Day 7 measurements.
   - de_03 from text now calls `list_alarms` instead of `get_line_status` (DE from text 92% → 88%).
 - **New tools:** `eval/stt_sweep.py` (compare STT settings in minutes instead of a 40 min full run) and `eval/llm_profile.py` (Ollama's own timings per request: tokens read and generated).
 
-### Day 9 · Mon 2026-12-07 · Live push-to-talk + safety (3 h) ⬜ → **M4**
-- [ ] `server/`: Gradio app (or FastAPI + WebSocket) with push-to-talk from the microphone in DE and EN
-- [ ] Confirmation step: `create_ticket` asks "Soll ich das Ticket anlegen?" or "Shall I create the ticket?" before running
-- [ ] Load and warm up all models once at startup
-- [ ] Mode switch in the UI (assistant / interpreter), ready for Day 11
+### Day 9 · Mon 2026-12-07 · Live push-to-talk + safety (3 h) ✅ → **M4** (after the browser microphone check)
+- [x] `server/`: FastAPI + WebSocket app with push-to-talk from the microphone in DE and EN
+- [x] Confirmation step: `create_ticket` asks "Soll ich das Ticket anlegen?" or "Shall I create the ticket?" before running
+- [x] Load and warm up all models once at startup
+- [x] Mode switch in the UI (assistant / interpreter), ready for Day 11
 - **Commit:** `feat: live push-to-talk UI + confirmation before actions`
+- **App** (`python -m server.app`, http://127.0.0.1:8000): one static page, with no build step and no frontend framework. Hold the button or Space to talk; the browser records the microphone (AudioWorklet), converts it to 16 kHz 16-bit PCM and sends it when the button is released. The server streams back the transcript, answer text, tool calls and one WAV per sentence, which the page plays back to back. Talking again stops the current answer. There is a text box for use without a microphone, a panel with the latest tickets, and the timings of the last turn. FastAPI + WebSocket instead of Gradio: sentence-by-sentence audio streaming and the confirmation buttons are simple here, and Gradio would add many dependencies.
+- **Session** (`server/session.py`): one conversation, independent of the transport, and tested with fake models (10 tests, including a WebSocket round trip through the FastAPI test client). Models are shared and turns run one at a time (single-user local demo). Only the last 3 turns are kept, because Ollama silently cuts the *start* of a prompt longer than `num_ctx`, and that is where the system prompt and the tools are.
+- **Confirmation** (`pipeline/confirm.py`): the confirm callback can now *defer* a data-changing tool. The turn then ends without a second LLM round, and the app reads the ticket back with a fixed sentence: "Soll ich das Ticket anlegen? Maschine 7, Priorität hoch: die Spindel ist überheizt." Only an explicit yes creates it, by voice ("ja", "passt", "yes", "go ahead") or with a button. A no wins over a yes in mixed answers. Anything longer than 6 words counts as a new question, which drops the ticket without creating it. Yes/no needs no LLM, and the reply uses the language of the original request. This also guards against the invented ticket descriptions from Days 3 and 4, because the user hears the description before anything is saved.
+- **Interpreter mode** (`pipeline/interpreter.py`): a first version for the mode switch. The LLM translates without tools and Piper speaks in the other language. Glossary, voice switching and the evaluation follow on Day 11.
+- **Speech clean-up from Day 8:** `list_alarms` no longer returns the record IDs ("A-1004") the model read out, and the prompt asks for the count plus only the critical alarms when there are more than three.
+- **Result** ([results/live.md](results/live.md), 40 recordings through the WebSocket, timed from button release):
+
+  | | Day 8 (hands-free) | Day 9 (push-to-talk) |
+  |---|---|---|
+  | First audio p50 / p95 | 6.94 s / 8.67 s | **5.14 s / 6.52 s** |
+  | STT p50 | 3.49 s | 2.99 s |
+  | Interpreter first audio p50 / p95 | n/a | 3.98 s / 4.33 s |
+  | Spoken "ja" / "yes" to a ticket → first audio | n/a | 2.7–2.9 s (no LLM) |
+
+  Push-to-talk removes the 1.0 s end-of-speech wait. STT was also faster in this session (see the RAM note on Day 8).
+- **Findings:**
+  - Ollama reloads the model when `num_ctx` changes. The first interpreter used 1024 instead of 3072, and the first translation took 11.7 s to its first token. With the same value it takes 0.3–0.9 s after STT.
+  - Reading the ticket back makes STT errors visible before they are saved ("Trockenoffen heißt nicht mehr").
+  - A short "Yes." is detected as German (×300 weight from Day 8). This is harmless here because yes/no words are matched in both languages.
+- **Live test:** `scripts/live_client.py` sends WAV files over the same WebSocket as the browser (used for the numbers above and for the spoken yes/no). The browser part (microphone capture, resampling, playback) is not covered by automated tests and still needs a check by hand in Chrome or Edge. M4 counts as reached after that check.
 
 ### Day 10 · Tue 2026-12-08 · Company knowledge base + general chat (3 h) ⬜
 Goal: any company can use the assistant by adding its own documents and settings, without code changes.
@@ -231,13 +251,14 @@ Goal: any company can use the assistant by adding its own documents and settings
 
 ## Results (filled in as I go)
 
-| Stage | Baseline p50 | Baseline p95 | Optimized p50 | Optimized p95 |
+| Stage | Baseline p50 (Day 7) | Baseline p95 | Optimized p50 (Day 8) | Optimized p95 |
 |---|---|---|---|---|
-| VAD (end-of-speech) | 0.51 s | 0.54 s | | |
-| STT | 3.99 s | 17.69 s | | |
-| LLM first token | 6.82 s | 19.06 s | | |
-| First audio | 7.36 s | 19.34 s | | |
-| **Target: first audio p95 ≤ 2.0 s** | | | | |
+| VAD (end-of-speech) | 0.51 s | 0.54 s | 0.99 s | 1.02 s |
+| STT | 3.99 s | 17.69 s | 3.49 s | 4.24 s |
+| LLM first token | 6.82 s | 19.06 s | 6.39 s | 7.79 s |
+| First audio | 7.36 s | 19.34 s | 6.94 s | 8.67 s |
+| First audio, live push-to-talk (Day 9) | | | 5.14 s | 6.52 s |
+| **Target: first audio p95 ≤ 2.0 s** | | | | not reached |
 
 | Metric | DE | EN |
 |---|---|---|

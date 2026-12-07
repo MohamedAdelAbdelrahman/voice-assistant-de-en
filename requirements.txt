@@ -4,5 +4,8 @@ numpy
 piper-tts>=1.3   # TTS (GPL-3.0, used as an unmodified dependency); voices download to models/piper/
 ollama>=0.6      # local LLM (default, free)
 anthropic>=2.14  # optional: Claude API backend (--llm claude)
+fastapi>=0.115     # live push-to-talk app (server/)
+uvicorn[standard]>=0.30
+httpx            # FastAPI test client
 jiwer>=4.0      # eval: word error rate
 pytest

@@ -56,7 +56,7 @@ def test_list_alarms_all_active_newest_first(shop):
 
 
 def test_list_alarms_filters(shop):
-    assert {a["id"] for a in shop.call("list_alarms", {"line_id": 3})["alarms"]} == {"A-1003", "A-1004", "A-1005"}
+    assert {a["code"] for a in shop.call("list_alarms", {"line_id": 3})["alarms"]} == {"E-512", "E-513", "W-301"}
     crit = shop.call("list_alarms", {"severity": "CRITICAL"})
     assert crit["count"] == 3 and all(a["severity"] == "critical" for a in crit["alarms"])
     both = shop.call("list_alarms", {"line_id": 3, "severity": "warning"})

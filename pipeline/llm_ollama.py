@@ -19,14 +19,14 @@ Latency notes:
 from __future__ import annotations
 
 import time
-from typing import Any, Callable, Iterator
+from typing import Any, Iterator
 
 import httpx
 import ollama
 
 from functions.manual import manual_intent
 from functions.tools import ShopFloor, openai_tools
-from pipeline.llm import APOLOGY, LANG_NAMES, SYSTEM_PROMPT, TurnResult, compact_tool_result, execute_tool
+from pipeline.llm import APOLOGY, LANG_NAMES, SYSTEM_PROMPT, Confirm, TurnResult, compact_tool_result, execute_tool
 from pipeline.timing import LatencyLog
 
 # Chosen on 6 DE/EN test questions (GTX 1650, 4 GB):
@@ -53,7 +53,7 @@ class OllamaAssistant:
         host: str | None = None,
         client: Any | None = None,
         log: LatencyLog | None = None,
-        confirm: Callable[[str, dict[str, Any]], bool] | None = None,
+        confirm: Confirm | None = None,
         max_tool_rounds: int = 4,
         num_ctx: int = 3072,  # fits weights + KV cache in 4 GB VRAM; one turn needs ~1.7k
         num_predict: int = 200,  # hard cap per request: spoken answers are short
@@ -113,6 +113,8 @@ class OllamaAssistant:
                     self.history.append(
                         {"role": "tool", "tool_name": name, "content": compact_tool_result(out, lang)}
                     )
+                if result.pending:
+                    break  # the app asks the user to confirm; no LLM answer this turn
                 # Tool results contain German names and texts; a 3B model drifts into German
                 # unless the reply language is repeated right before it writes the answer.
                 self.history.append(_language_note(lang))

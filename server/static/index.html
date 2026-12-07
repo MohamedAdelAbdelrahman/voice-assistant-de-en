@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop-floor voice assistant (DE + EN)</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d2430; --muted: #66707f; --line: #dde1e7;
+    --accent: #1f6feb; --accent-ink: #fff; --rec: #d1242f; --ok: #1a7f37; --warn: #9a6700;
+    --user: #e8f0fe; --bot: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1419; --panel: #171d24; --ink: #e6e9ee; --muted: #9aa4b2; --line: #2b333d;
+            --accent: #4c8dff; --user: #1d2a3d; --bot: #171d24; --ok: #3fb950; --warn: #d29922; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .info { color: var(--muted); font-size: 13px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--ink); padding: 6px 12px; cursor: pointer; font: inherit; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: 1fr 300px; gap: 16px; padding: 16px 20px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  #chat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; height: calc(100vh - 290px); min-height: 280px; overflow-y: auto; }
+  .msg { max-width: 85%; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); }
+  .msg.user { background: var(--user); margin-left: auto; }
+  .msg.bot { background: var(--bot); }
+  .msg .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .chip { display: inline-block; font: 12px/1.6 ui-monospace, Consolas, monospace; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line); margin: 4px 4px 0 0; color: var(--muted); }
+  .chip.ok { color: var(--ok); } .chip.pending { color: var(--warn); } .chip.err { color: var(--rec); }
+  .confirm { border: 2px solid var(--warn); }
+  .confirm .actions { margin-top: 8px; display: flex; gap: 8px; }
+  .confirm .actions button { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; font: inherit; background: var(--panel); color: var(--ink); }
+  .confirm .actions .yes { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .resolved { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .note { text-align: center; color: var(--muted); font-size: 13px; margin: 8px 0 14px; }
+  #controls { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  #talk { width: 96px; height: 96px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font: 600 14px system-ui; cursor: pointer; user-select: none; touch-action: none; flex: none; }
+  #talk.rec { background: var(--rec); box-shadow: 0 0 0 8px color-mix(in srgb, var(--rec) 25%, transparent); }
+  #talk:disabled { opacity: .5; cursor: wait; }
+  #status { color: var(--muted); min-width: 180px; }
+  form { display: flex; gap: 8px; flex: 1; min-width: 260px; }
+  form input, form select, form button { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+  form input { flex: 1; min-width: 0; }
+  aside section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shop-floor voice assistant</h1>
+  <div class="seg" role="group" aria-label="Mode">
+    <button id="m-assistant" aria-pressed="true">Assistant</button>
+    <button id="m-interpreter" aria-pressed="false">Interpreter DE ⇄ EN</button>
+  </div>
+  <span class="spacer"></span>
+  <span class="info" id="info">connecting…</span>
+  <div class="seg"><button id="reset" aria-pressed="false" title="Forget the conversation">New conversation</button></div>
+</header>
+
+<main>
+  <div>
+    <div id="chat" aria-live="polite"></div>
+    <div id="controls">
+      <button id="talk" disabled>Hold to talk</button>
+      <div id="status">loading…</div>
+      <form id="typed">
+        <select id="lang" aria-label="Language of typed text"><option value="de">DE</option><option value="en">EN</option></select>
+        <input id="text" placeholder="…or type a question" autocomplete="off">
+        <button>Send</button>
+      </form>
+    </div>
+  </div>
+  <aside>
+    <section>
+      <h2>Last turn</h2>
+      <table id="timing"><tr><td colspan="2" class="hint">Speak or type a question.</td></tr></table>
+    </section>
+    <section>
+      <h2>Latest tickets</h2>
+      <table id="tickets"></table>
+    </section>
+    <section>
+      <h2>Try</h2>
+      <p class="hint">"Wie ist der Status von Linie 2?"<br>"Are there any critical alarms?"<br>"Was bedeutet E-204?"<br>"Create a ticket for machine 7, the coolant pump is leaking."<br><br>Hold the button or <kbd>Space</kbd> while you speak. Speaking again interrupts the answer.</p>
+    </section>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const chat = $("chat"), talk = $("talk"), statusEl = $("status");
+let ws, busy = false, current = null, pendingCard = null;
+
+// ---------- playback: WAV sentences queued back to back ----------
+let playCtx = null, playAt = 0, sources = [];
+function ensurePlayCtx() { if (!playCtx) playCtx = new AudioContext(); if (playCtx.state === "suspended") playCtx.resume(); return playCtx; }
+async function playWav(buf) {
+  const ctx = ensurePlayCtx();
+  const audio = await ctx.decodeAudioData(buf);
+  const src = ctx.createBufferSource();
+  src.buffer = audio; src.connect(ctx.destination);
+  playAt = Math.max(playAt, ctx.currentTime + 0.02);
+  src.start(playAt); playAt += audio.duration + 0.12;
+  sources.push(src); src.onended = () => { sources = sources.filter((s) => s !== src); };
+}
+function stopPlayback() { sources.forEach((s) => { try { s.stop(); } catch {} }); sources = []; playAt = 0; }
+
+// ---------- capture: microphone -> 16 kHz mono Int16 ----------
+let micCtx = null, micNode = null, micStream = null, chunks = [], recording = false;
+const WORKLET = `class Tap extends AudioWorkletProcessor {
+  process(inputs) { const ch = inputs[0][0]; if (ch) this.port.postMessage(ch.slice(0)); return true; } }
+registerProcessor("tap", Tap);`;
+async function initMic() {
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  micCtx = new AudioContext();
+  await micCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
+  micNode = new AudioWorkletNode(micCtx, "tap");
+  micNode.port.onmessage = (e) => { if (recording) chunks.push(e.data); };
+  micCtx.createMediaStreamSource(micStream).connect(micNode);
+}
+function to16kInt16(parts, rate) {
+  const n = parts.reduce((a, p) => a + p.length, 0), all = new Float32Array(n);
+  let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  const ratio = rate / 16000, out = new Int16Array(Math.floor(n / ratio));
+  for (let i = 0; i < out.length; i++) {          // average over each output sample's span (simple anti-alias)
+    const a = Math.floor(i * ratio), b = Math.max(a + 1, Math.floor((i + 1) * ratio));
+    let s = 0; for (let j = a; j < b && j < n; j++) s += all[j];
+    out[i] = Math.max(-1, Math.min(1, s / (b - a))) * 32767;
+  }
+  return out;
+}
+async function startTalk() {
+  if (recording || busy || !ws || ws.readyState !== 1) return;
+  stopPlayback(); ensurePlayCtx();
+  try { if (!micCtx) await initMic(); } catch (e) { setStatus("Microphone not available: " + e.message); return; }
+  if (micCtx.state === "suspended") await micCtx.resume();
+  chunks = []; recording = true; talk.classList.add("rec"); talk.textContent = "Listening…"; setStatus("release to send");
+}
+function stopTalk() {
+  if (!recording) return;
+  recording = false; talk.classList.remove("rec"); talk.textContent = "Hold to talk";
+  const pcm = to16kInt16(chunks, micCtx.sampleRate); chunks = [];
+  if (pcm.length < 16000 * 0.3) { setStatus("too short: hold the button while you speak"); return; }
+  setBusy(true, "transcribing…"); ws.send(pcm.buffer);
+}
+
+// ---------- chat rendering ----------
+function bubble(cls, text) {
+  const d = document.createElement("div"); d.className = "msg " + cls;
+  const t = document.createElement("div"); t.className = "text"; t.textContent = text; d.appendChild(t);
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
+}
+function addMeta(el, text) { const m = document.createElement("div"); m.className = "meta"; m.textContent = text; el.appendChild(m); }
+function chip(el, text, cls) { const c = document.createElement("span"); c.className = "chip " + (cls || ""); c.textContent = text; el.appendChild(c); chat.scrollTop = chat.scrollHeight; }
+function note(text) { const d = document.createElement("div"); d.className = "note"; d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; }
+function setStatus(t) { statusEl.textContent = t; }
+function setBusy(b, t) { busy = b; talk.disabled = b; if (t) setStatus(t); }
+const fmt = (ms) => ms == null ? "–" : (ms / 1000).toFixed(2) + " s";
+
+function showTiming(ev) {
+  const rows = [["Speech to text", ev.stt_ms], ["LLM first token", ev.first_token_ms], ["First audio", ev.first_audio_ms], ["LLM total", ev.llm_ms]]
+    .filter(([, v]) => v != null);
+  $("timing").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td class="num">${fmt(v)}</td></tr>`).join("") +
+    `<tr><td colspan="2" class="hint">from button release; first token/audio include STT</td></tr>`;
+}
+function showTickets(list) {
+  $("tickets").innerHTML = list.slice().reverse().map((t) =>
+    `<tr><td>${t.id}<br><span class="hint">M${t.machine_id} · ${t.priority}</span></td><td>${escapeHtml(t.description)}</td></tr>`).join("") ||
+    `<tr><td class="hint">none</td></tr>`;
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function confirmCard(ev) {
+  const d = bubble("bot confirm", ev.question);
+  const a = document.createElement("div"); a.className = "actions";
+  const yes = document.createElement("button"); yes.className = "yes"; yes.textContent = "Yes, create";
+  const no = document.createElement("button"); no.textContent = "Cancel";
+  yes.onclick = () => answer(true); no.onclick = () => answer(false);
+  a.append(yes, no); d.appendChild(a);
+  addMeta(d, "or answer by voice: ja / nein · yes / no");
+  pendingCard = d;
+}
+function closeCard(text) {
+  if (!pendingCard) return;
+  pendingCard.querySelector(".actions")?.remove();
+  const r = document.createElement("div"); r.className = "resolved"; r.textContent = text; pendingCard.appendChild(r);
+  pendingCard = null;
+}
+function answer(yes) { if (busy) return; stopPlayback(); ensurePlayCtx(); setBusy(true, "…"); ws.send(JSON.stringify({ type: "confirm", yes })); }
+
+// ---------- websocket ----------
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { setBusy(false, "ready"); };
+  ws.onclose = () => { setBusy(true, "disconnected, retrying…"); setTimeout(connect, 1500); };
+  ws.onmessage = (m) => {
+    if (m.data instanceof ArrayBuffer) { playWav(m.data); return; }
+    const ev = JSON.parse(m.data);
+    switch (ev.type) {
+      case "transcript": {
+        const u = bubble("user", ev.text);
+        addMeta(u, `${ev.language.toUpperCase()}` + (ev.typed ? " · typed" : ` · p=${ev.language_prob} · STT ${fmt(ev.stt_ms)}`));
+        current = null; setStatus("thinking…"); break;
+      }
+      case "translating": current = bubble("bot", ""); addMeta(current, `translation ${ev.source.toUpperCase()} → ${ev.target.toUpperCase()}`); break;
+      case "delta": if (!current) current = bubble("bot", ""); current.querySelector(".text").textContent += ev.text; chat.scrollTop = chat.scrollHeight; break;
+      case "tool": if (!current) current = bubble("bot", ""); chip(current, `${ev.name}(${JSON.stringify(ev.args)})`, ev.pending ? "pending" : ev.ok ? "ok" : "err"); break;
+      case "confirm_request": confirmCard(ev); current = null; break;
+      case "say":  // app-written sentence; the confirmation question is already shown as the card
+        if (!(pendingCard && pendingCard.querySelector(".text").textContent === ev.text)) bubble("bot", ev.text);
+        break;
+      case "action": closeCard(ev.ok ? `✔ created ${ev.result.ticket?.id ?? ""}` : "✖ failed"); break;
+      case "action_cancelled": closeCard(ev.reason === "new_request" ? "dropped: new request, nothing created" : "✖ cancelled, nothing created"); break;
+      case "no_speech": setBusy(false, "no speech heard, try again"); break;
+      case "done": if (ev.first_audio_ms !== undefined && ev.stt_ms !== undefined) showTiming(ev);
+        if (ev.error) note("LLM error: " + ev.error);
+        setBusy(false, pendingCard ? "waiting for yes / no" : "ready"); current = null; break;
+      case "tickets": showTickets(ev.tickets); break;
+      case "mode": setMode(ev.mode, false); note(ev.mode === "interpreter" ? "Interpreter mode: speak German or English, hear the other language." : "Assistant mode"); break;
+      case "reset": chat.innerHTML = ""; note("New conversation"); break;
+      case "error": note("Error: " + ev.message); break;
+    }
+  };
+}
+function setMode(mode, send = true) {
+  $("m-assistant").setAttribute("aria-pressed", mode === "assistant");
+  $("m-interpreter").setAttribute("aria-pressed", mode === "interpreter");
+  if (send) ws.send(JSON.stringify({ type: "mode", mode }));
+}
+
+// ---------- wiring ----------
+talk.addEventListener("pointerdown", (e) => { e.preventDefault(); talk.setPointerCapture(e.pointerId); startTalk(); });
+talk.addEventListener("pointerup", stopTalk);
+talk.addEventListener("pointercancel", stopTalk);
+document.addEventListener("keydown", (e) => { if (e.code === "Space" && !e.repeat && document.activeElement.tagName !== "INPUT") { e.preventDefault(); startTalk(); } });
+document.addEventListener("keyup", (e) => { if (e.code === "Space" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); stopTalk(); } });
+$("typed").addEventListener("submit", (e) => {
+  e.preventDefault(); const text = $("text").value.trim(); if (!text || busy) return;
+  stopPlayback(); ensurePlayCtx(); setBusy(true, "thinking…");
+  ws.send(JSON.stringify({ type: "text", text, language: $("lang").value })); $("text").value = "";
+});
+$("m-assistant").onclick = () => setMode("assistant");
+$("m-interpreter").onclick = () => setMode("interpreter");
+$("reset").onclick = () => ws.send(JSON.stringify({ type: "reset" }));
+fetch("/api/info").then((r) => r.json()).then((i) => {
+  $("info").textContent = `${i.llm} · ${i.llm_model} · whisper ${i.stt_model} · startup ${i.startup_s} s`;
+  if (!i.interpreter) $("m-interpreter").disabled = true;
+});
+connect();
+</script>
+</body>
+</html>

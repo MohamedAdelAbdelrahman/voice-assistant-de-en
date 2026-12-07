@@ -232,8 +232,9 @@ class ShopFloor:
         return {
             "filters": {"line_id": lid, "severity": sev},
             "count": len(alarms),
+            # No record IDs ("A-1004"): useless by voice, and the model read them out (Day 8).
             "alarms": [
-                {k: a[k] for k in ("id", "code", "machine_id", "line_id", "severity", "message_de", "message_en", "raised_at")}
+                {k: a[k] for k in ("code", "machine_id", "line_id", "severity", "message_de", "message_en", "raised_at")}
                 for a in alarms
             ],
         }
