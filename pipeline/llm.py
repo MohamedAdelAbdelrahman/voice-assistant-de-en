@@ -1,17 +1,22 @@
-"""LLM turn handling: Claude with streaming + tool calling over the shop-floor tools.
+"""LLM turn handling shared by both backends, plus the optional Claude API backend.
 
-``Assistant.stream(text, language)`` yields answer text deltas as they arrive, so
-the TTS stage (Day 5) can start speaking on the first complete sentence. Tool
-calls run in between: Claude asks for a tool, we execute it locally, send the
-result back and keep streaming until Claude writes the final answer.
+The default backend is the free local model via Ollama (``pipeline/llm_ollama.py``,
+qwen2.5:3b). This module holds what both backends share: the system prompt built
+from the company (``build_system_prompt``), tool execution with the confirmation
+step (``execute_tool``), the safety guard (``safety_guard``), compact tool results
+for the LLM, and ``TurnResult`` with the route of each turn. ``make_assistant``
+picks the backend.
 
-Latency notes:
+``Assistant`` is the optional cloud backend (``--llm claude``). It streams answer
+text deltas as they arrive, so TTS can start on the first complete sentence. Tool
+calls run in between: the model asks for a tool, it runs locally, and the result
+goes back until the final answer is written. Latency notes for it:
 * the system prompt and tool list never change between requests, so they form a
   stable prompt-cache prefix; the reply language is passed as a mid-conversation
   system message instead of being formatted into the system prompt;
 * effort is ``low`` by default: these are short lookups, not hard reasoning;
-* default model is Claude Haiku 5.5 (lowest latency and cost); it is configurable
-  (``--llm-model``) so Day 8 can compare it against Sonnet / Opus.
+* its default model is Claude Haiku 5.5 (lowest latency and cost), configurable
+  with ``--llm-model``.
 """
 from __future__ import annotations
 

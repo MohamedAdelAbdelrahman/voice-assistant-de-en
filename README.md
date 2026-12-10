@@ -80,7 +80,7 @@ The answer is spoken while the LLM is still writing it. `pipeline/sentences.py` 
 
 ## Licences
 
-Code dependencies include Piper TTS (`piper-tts`, GPL-3.0), used unmodified. The voices are `de_DE-thorsten-medium` (CC0) and `en_US-ljspeech-medium` (public domain); datasets and their licences are listed in [DATASETS.md](DATASETS.md).
+This project is licensed under the GNU GPL v3.0 (see [LICENSE](LICENSE)), the same licence as its TTS dependency. Code dependencies include Piper TTS (`piper-tts`, GPL-3.0), used unmodified. The voices are `de_DE-thorsten-medium` (CC0) and `en_US-ljspeech-medium` (public domain); datasets and their licences are listed in [DATASETS.md](DATASETS.md).
 
 ## Repo structure
 
