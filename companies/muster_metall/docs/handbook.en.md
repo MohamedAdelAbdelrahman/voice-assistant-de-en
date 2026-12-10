@@ -1,7 +1,7 @@
 # Maintenance handbook (EN)
 
 Fictional handbook for the demo plant (lines 1–5, machines 1–12). One section per
-alarm code or procedure. `de.md` has the same sections with the same IDs.
+alarm code or procedure. `handbook.de.md` has the same sections with the same IDs.
 "Keywords" lines exist only for search and are not read out.
 
 ## [E-204] Spindle temperature too high

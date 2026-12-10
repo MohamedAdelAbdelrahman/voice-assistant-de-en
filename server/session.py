@@ -183,7 +183,9 @@ class VoiceSession:
         turn = self.assistant.last
         for c in turn.tool_calls:
             emit({"type": "tool", "name": c.name, "args": c.args, "ok": c.ok,
-                  "pending": c is turn.pending, "ms": c.ms})
+                  "pending": c is turn.pending, "ms": c.ms,
+                  **({"sources": [s["source"] for s in c.result.get("sections", [])]}
+                     if c.name == "ask_knowledge" else {})})
         first_audio = self._since(t0, spoken.first_audio_ms, spoken_start=start)
 
         if turn.pending:
@@ -197,7 +199,7 @@ class VoiceSession:
         emit({"type": "done", "stt_ms": stt_ms,
               "first_token_ms": self._since(t0, turn.first_token_ms, spoken_start=start),
               "first_audio_ms": first_audio, "llm_ms": turn.total_ms, "requests": turn.requests,
-              "error": turn.error})
+              "route": turn.route, "error": turn.error})
 
     def _interpret(self, text: str, lang: str, emit: Emit, t0: float, stt_ms: float | None) -> None:
         target = self.interpreter.target(lang)

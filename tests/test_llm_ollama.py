@@ -50,7 +50,9 @@ def test_tool_loop():
     assert reminder == {"role": "user", "content": "Reply in German."}
     assert client.requests[0]["think"] is False
     assert client.requests[0]["messages"][0]["role"] == "system"
-    assert client.requests[0]["messages"][-1] == {"role": "user", "content": "Reply in German."}
+    # Before the first request the note also repeats the general-answer marker rule.
+    assert client.requests[0]["messages"][-1] == {
+        "role": "user", "content": 'Reply in German. If you answer without a tool, start with "Allgemein gesagt,".'}
     # The only system message is the first one: Ollama moves every system message
     # into the top block, so another one would invalidate the cached prompt prefix.
     for req in client.requests:
@@ -80,21 +82,23 @@ def test_manual_question_is_prefetched_before_the_llm():
     a, client = make([chunks("Laut Handbuch zuerst absperren.")])
     r = a.respond("Was muss ich tun, bevor ich eine Maschine öffne?", "de")
     assert r.prefetched and r.requests == 1
-    assert [c.name for c in r.tool_calls] == ["ask_manual"]
+    assert [c.name for c in r.tool_calls] == ["ask_knowledge"]
     msgs = client.requests[0]["messages"]
-    assert msgs[-3]["tool_calls"][0]["function"]["name"] == "ask_manual"
-    assert msgs[-2]["role"] == "tool" and "handbook/de.md#LOTO" in msgs[-2]["content"]
+    assert msgs[-3]["tool_calls"][0]["function"]["name"] == "ask_knowledge"
+    assert msgs[-2]["role"] == "tool" and "handbook.de.md#LOTO" in msgs[-2]["content"]
+    # A document answer must not be marked as general knowledge: no marker rule anywhere.
+    assert not any("Allgemein gesagt" in str(m.get("content")) for m in msgs[1:])
 
 
 def test_no_prefetch_for_status_questions_or_when_disabled():
     a, _ = make([chunks(tool_calls=[("get_line_status", {"line_id": 2})]), chunks("Linie 2 läuft.")])
     assert not a.respond("Wie ist der Status von Linie 2?", "de").prefetched
-    a, client = make([chunks("Ok.")], route_manual=False)
+    a, client = make([chunks("Ok.")], route_knowledge=False)
     assert not a.respond("How do I reset the emergency stop?", "en").prefetched
-    assert client.requests[0]["messages"][-1] == {"role": "user", "content": "Reply in English."}
+    assert client.requests[0]["messages"][-1]["content"].startswith("Reply in English. If you answer without a tool")
 
 
 def test_no_prefetch_when_the_handbook_has_nothing():
-    a, client = make([chunks(tool_calls=[("ask_manual", {"question": "E-999"})]), chunks("Nicht im Handbuch.")])
+    a, client = make([chunks(tool_calls=[("ask_knowledge", {"question": "E-999"})]), chunks("Nicht im Handbuch.")])
     r = a.respond("Was bedeutet E-999?", "de")
     assert not r.prefetched and r.requests == 2

@@ -193,10 +193,12 @@ def test_websocket_round_trip():
     from server.app import create_app
 
     s, _ = session([chunks(tool_calls=[("create_ticket", TICKET)])], ("ticket for machine 4", "en"))
-    models = NS(session=lambda: s, lock=threading.Lock(), shop=s.assistant.shop,
+    models = NS(session=lambda: s, lock=threading.Lock(), shop=s.assistant.shop, company=s.assistant.shop.company,
                 args=NS(llm="ollama", llm_model=None, stt_model="small"), startup_s=1.0, interpreter=None)
     client = TestClient(create_app(models))
-    assert client.get("/").status_code == 200 and client.get("/api/info").json()["llm"] == "ollama"
+    info = client.get("/api/info").json()
+    assert client.get("/").status_code == 200 and info["llm"] == "ollama"
+    assert info["company"] == "Muster Metallbau GmbH" and "handbook.de.md" in info["documents"]
 
     def until(socket, kind):
         got = []

@@ -57,7 +57,7 @@
 </head>
 <body>
 <header>
-  <h1>Shop-floor voice assistant</h1>
+  <h1 id="title">Shop-floor voice assistant</h1>
   <div class="seg" role="group" aria-label="Mode">
     <button id="m-assistant" aria-pressed="true">Assistant</button>
     <button id="m-interpreter" aria-pressed="false">Interpreter DE ⇄ EN</button>
@@ -198,6 +198,9 @@ function closeCard(text) {
 }
 function answer(yes) { if (busy) return; stopPlayback(); ensurePlayCtx(); setBusy(true, "…"); ws.send(JSON.stringify({ type: "confirm", yes })); }
 
+const ROUTES = { tool: "from plant data", document: "from company documents", general: "general knowledge / no lookup",
+                 safety_refusal: "safety question not covered by the documents", confirm: "waiting for confirmation" };
+
 // ---------- websocket ----------
 function connect() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
@@ -215,7 +218,9 @@ function connect() {
       }
       case "translating": current = bubble("bot", ""); addMeta(current, `translation ${ev.source.toUpperCase()} → ${ev.target.toUpperCase()}`); break;
       case "delta": if (!current) current = bubble("bot", ""); current.querySelector(".text").textContent += ev.text; chat.scrollTop = chat.scrollHeight; break;
-      case "tool": if (!current) current = bubble("bot", ""); chip(current, `${ev.name}(${JSON.stringify(ev.args)})`, ev.pending ? "pending" : ev.ok ? "ok" : "err"); break;
+      case "tool": if (!current) current = bubble("bot", "");
+        chip(current, ev.sources ? `${ev.name} → ${ev.sources.join(", ") || "nothing found"}` : `${ev.name}(${JSON.stringify(ev.args)})`,
+             ev.pending ? "pending" : ev.ok ? "ok" : "err"); break;
       case "confirm_request": confirmCard(ev); current = null; break;
       case "say":  // app-written sentence; the confirmation question is already shown as the card
         if (!(pendingCard && pendingCard.querySelector(".text").textContent === ev.text)) bubble("bot", ev.text);
@@ -223,7 +228,8 @@ function connect() {
       case "action": closeCard(ev.ok ? `✔ created ${ev.result.ticket?.id ?? ""}` : "✖ failed"); break;
       case "action_cancelled": closeCard(ev.reason === "new_request" ? "dropped: new request, nothing created" : "✖ cancelled, nothing created"); break;
       case "no_speech": setBusy(false, "no speech heard, try again"); break;
-      case "done": if (ev.first_audio_ms !== undefined && ev.stt_ms !== undefined) showTiming(ev);
+      case "done": if (ev.route && current) addMeta(current, ROUTES[ev.route] || ev.route);
+        if (ev.first_audio_ms !== undefined && ev.stt_ms !== undefined) showTiming(ev);
         if (ev.error) note("LLM error: " + ev.error);
         setBusy(false, pendingCard ? "waiting for yes / no" : "ready"); current = null; break;
       case "tickets": showTickets(ev.tickets); break;
@@ -255,6 +261,9 @@ $("m-interpreter").onclick = () => setMode("interpreter");
 $("reset").onclick = () => ws.send(JSON.stringify({ type: "reset" }));
 fetch("/api/info").then((r) => r.json()).then((i) => {
   $("info").textContent = `${i.llm} · ${i.llm_model} · whisper ${i.stt_model} · startup ${i.startup_s} s`;
+  $("title").textContent = `${i.assistant_name} · ${i.company}`;
+  $("info").title = "Documents: " + (Object.keys(i.documents).join(", ") || "none") + "\nTools: " + i.tools.join(", ");
+  document.title = `${i.assistant_name} · ${i.company}`;
   if (!i.interpreter) $("m-interpreter").disabled = true;
 });
 connect();

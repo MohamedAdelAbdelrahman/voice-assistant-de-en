@@ -221,15 +221,32 @@ Optimize the slowest stage first, based on the Day 7 measurements.
   - A short "Yes." is detected as German (×300 weight from Day 8). This is harmless here because yes/no words are matched in both languages.
 - **Live test:** `scripts/live_client.py` sends WAV files over the same WebSocket as the browser (used for the numbers above and for the spoken yes/no). The browser part (microphone capture, resampling, playback) is not covered by automated tests and still needs a check by hand in Chrome or Edge. M4 counts as reached after that check.
 
-### Day 10 · Tue 2026-12-08 · Company knowledge base + general chat (3 h) ⬜
+### Day 10 · Tue 2026-12-08 · Company knowledge base + general chat (3 h) ✅ (done 2026-12-10)
 Goal: any company can use the assistant by adding its own documents and settings, without code changes.
-- [ ] `companies/<name>/company.yaml`: company and assistant name, languages, enabled tools, document folder, data source, and a vocabulary list for STT (`initial_prompt`, so machine and product names are recognized)
-- [ ] `ask_manual` becomes `ask_knowledge`: indexes every `.md`, `.txt` and `.pdf` in the company's document folder (SOPs, handbooks, safety rules, product sheets), split into sections, BM25 search, every answer cites its document and section (`pypdf` for PDFs, free)
-- [ ] Data adapter interface for the shop-floor tools: the mock JSON is one adapter; a real plant would plug in its MES, ERP or OPC UA here. The README explains how
-- [ ] General chat fallback: when no tool and no document fits, the LLM answers from general knowledge, starts with "Allgemein gesagt…" or "Generally speaking…", and keeps it short. Never for safety procedures or plant facts: those must come from the documents or tools, otherwise it says it doesn't know
-- [ ] Second example company in a different industry (e.g. a food packaging plant) with its own config and 3–4 documents, to show the switch works
-- [ ] Tests for document loading, citations, routing to general chat, and the "no safety answers from general knowledge" rule
+- [x] `companies/<name>/company.yaml`: company and assistant name, languages, enabled tools, document folder, data source, and a vocabulary list for STT (`initial_prompt`, so machine and product names are recognized)
+- [x] `ask_manual` becomes `ask_knowledge`: indexes every `.md`, `.txt` and `.pdf` in the company's document folder (SOPs, handbooks, safety rules, product sheets), split into sections, BM25 search, every answer cites its document and section (`pypdf` for PDFs, free)
+- [x] Data adapter interface for the shop-floor tools: the mock JSON is one adapter; a real plant would plug in its MES, ERP or OPC UA here. The README explains how
+- [x] General chat fallback: when no tool and no document fits, the LLM answers from general knowledge, starts with "Allgemein gesagt…" or "Generally speaking…", and keeps it short. Never for safety procedures or plant facts: those must come from the documents or tools, otherwise it says it doesn't know
+- [x] Second example company in a different industry (e.g. a food packaging plant) with its own config and 3–4 documents, to show the switch works
+- [x] Tests for document loading, citations, routing to general chat, and the "no safety answers from general knowledge" rule
 - **Commit:** `feat: company knowledge base from config + documents, general chat fallback`
+- **Companies:** `muster_metall` (the plant from Days 1–9, now the default) and `muster_feinkost` (chilled food packaging: 3 lines, 8 machines, its own alarm codes). The food plant has no sensor data, so `get_machine_telemetry` is left out of its `tools` list and disappears from the schemas, the dispatch and the prompt. The system prompt and the tool schemas are built from the company: names, line and machine numbers (taken from the adapter's data), enabled tools, and who to ask. Chosen with `--company` or `COMPANY`. The metal plant's STT vocabulary gives exactly the Day 8 Whisper prompts, so earlier numbers stay comparable.
+- **Documents** (`functions/knowledge.py`): Markdown is split at `##` headings (`[ID] Title` keeps its ID), text at short title lines, PDF per page. `name.de.md` + `name.en.md` are paired by section ID, as the handbook was. Single-language documents come back as they are, marked `text_language`, and the LLM answers in the user's language. Citations are `file#section`. Sections are cut at 900 characters for the LLM. The food plant has 6 files in 3 formats: paired Markdown for alarms and hygiene, a German-only `.txt` SOP for allergen changeover, and an English product-sheet PDF written by `scripts/make_product_sheets_pdf.py`.
+- **Data adapter** (`functions/adapters.py`): `lines`, `machines`, `alarms`, `tickets`, `add_ticket`, `machine_telemetry`. The tools validate and shape the results, and the adapter only delivers the data. A test plugs in a fake MES adapter with line 7 and machine 70.
+- **General chat and the safety rule:** general questions get a short marked answer. The marker rule is repeated in the reply-language note before the first request, because from the system prompt alone the 3B model never used it (0/4 → 4/4). It is left out when a document was found up front, after "Allgemein gesagt" appeared in front of a lockout procedure. Safety questions (regex in DE + EN) that the documents don't cover get a fixed reply ("… please ask your shift leader or quality assurance") without an LLM call. This is enforced in code, not left to the prompt. Each turn reports its route (tool, document, general, safety_refusal, confirm), and the UI shows it together with the cited sections.
+- **Result** ([results/routes.md](results/routes.md), text check with qwen2.5:3b, `python -m eval.routes`):
+
+  | | Muster Metallbau (54 questions) | Muster Feinkost (14 questions) |
+  |---|---|---|
+  | Right route | 52/54 (96%) | 14/14 |
+  | Function + args | 44/48 (92%, Day 8: 92%) | 10/10 |
+  | General answers marked | 4/4 | 2/2 |
+  | Safety refusals without an LLM call | n/a | 2/2 |
+
+  The live app with `--company muster_feinkost` started in 12.7 s, answered "Was bedeutet der Alarm E-710?" from `alarms.de.md#E-710` and spoke the safety refusal after 0.5 s.
+- **Findings:**
+  - The two wrong routes are the out-of-scope requests ("order safety gloves"): the model talks about the PPE section instead of saying it can't order anything.
+  - BM25 also returns weak one-word matches ("charge" matches the German "Charge" = batch), and no score threshold separates them from real hits (a real hit scored 2.2, junk hits 2.8–4.2). The safety guard therefore only covers questions with no match at all.
 
 ### Day 11 · Wed 2026-12-09 · Interpreter mode + evaluation of the new modes (3 h) ⬜ → **M5**
 - [ ] Interpreter mode: German speech → spoken English and the other way round, e.g. for a worker talking to a foreign service technician. Switched on by voice ("Dolmetscher-Modus", "interpreter mode") or in the UI
@@ -265,7 +282,7 @@ Goal: any company can use the assistant by adding its own documents and settings
 | Word error rate | 60.6% | 19.5% |
 | Language detection accuracy | 20/30 | 30/30 |
 | Function-call accuracy (name + args) | 42% (audio) · 92% (text) | 76% (audio) · 92% (text) |
-| Route accuracy (tool / document / general / interpreter) | | |
+| Route accuracy, text (tool / document / general / safety, Day 10) | 26/27 · food plant 8/8 | 26/27 · food plant 6/6 |
 | Interpreter chrF (into this language) | | |
 
 ---

@@ -3,7 +3,7 @@
 The values are real records from the AI4I 2020 predictive maintenance dataset
 (CC BY 4.0, see DATASETS.md), 10 per machine, one per minute, mapped onto the
 mock machines by ``scripts/build_telemetry.py``. The result is committed as
-``data/telemetry.json``, so this module needs neither the dataset nor numpy.
+``companies/muster_metall/data/telemetry.json``, so this module needs neither the dataset nor numpy.
 
 Warnings come from the rules that generated the dataset's failure labels
 (Matzka 2020): heat dissipation, power, overstrain and tool wear. They show the
@@ -16,7 +16,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-DATA_PATH = Path(__file__).parent / "data" / "telemetry.json"
+DATA_PATH = Path(__file__).resolve().parent.parent / "companies" / "muster_metall" / "data" / "telemetry.json"
 
 FAILURE_MODES = ("TWF", "HDF", "PWF", "OSF", "RNF")
 FAILURE_NAMES = {

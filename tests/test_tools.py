@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from functions.tools import TOOL_SCHEMAS, ShopFloor, anthropic_tools, openai_tools
+from functions.tools import ShopFloor, anthropic_tools, openai_tools
 
 
 @pytest.fixture
@@ -12,18 +12,18 @@ def shop():
 
 # --- schemas ---------------------------------------------------------------
 def test_every_schema_has_a_tool_and_vice_versa(shop):
-    assert {s["name"] for s in TOOL_SCHEMAS} == set(shop.tools)
+    assert {s["name"] for s in shop.schemas} == set(shop.tools)
 
 
 def test_schema_formats():
-    for t in openai_tools():
+    for t in openai_tools(ShopFloor().schemas):
         assert t["type"] == "function" and t["function"]["parameters"]["type"] == "object"
-    for t in anthropic_tools():
+    for t in anthropic_tools(ShopFloor().schemas):
         assert set(t) == {"name", "description", "input_schema"}
 
 
 def test_required_args_exist_in_properties():
-    for s in TOOL_SCHEMAS:
+    for s in ShopFloor().schemas:
         params = s["parameters"]
         assert set(params["required"]) <= set(params["properties"])
 

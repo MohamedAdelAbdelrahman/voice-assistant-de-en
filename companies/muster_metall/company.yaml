@@ -1,0 +1,30 @@
+# Example company 1: metal parts (pressing, CNC milling, welding, painting, assembly).
+# Fictional plant; "Muster" is German for "sample".
+name: Muster Metallbau GmbH
+assistant_name: Max
+industry: metal parts manufacturing
+
+languages: [de, en]
+
+# Tools the assistant may use. Leave one out and it disappears from the prompt and the schemas.
+tools: [get_line_status, list_alarms, create_ticket, get_machine_telemetry, ask_knowledge]
+
+# Every .md, .txt and .pdf in this folder is searchable with ask_knowledge.
+documents: docs
+
+# Where the shop-floor tools get their data (functions/adapters.py).
+data:
+  adapter: json
+  shopfloor: data/shopfloor.json
+  telemetry: data/telemetry.json   # AI4I 2020 sensor records (CC BY 4.0, see DATASETS.md)
+
+# Who to ask when the documents have no answer to a safety question.
+contact:
+  de: die Schichtleitung oder die Fachkraft für Arbeitssicherheit
+  en: your shift leader or the safety officer
+
+# Whisper initial_prompt: names and words that STT must spell right.
+# German WER 31 % -> 27 %, English 12 % -> 9 % with these lists (Day 8).
+vocabulary:
+  de: [Linie 3, Maschine 7, Ticket, Wartungsticket, Alarm, Priorität hoch, Spindel, Werkzeugverschleiß, Not-Aus]
+  en: [Line 3, machine 7, ticket, maintenance ticket, alarm, high priority, spindle, tool wear, emergency stop]

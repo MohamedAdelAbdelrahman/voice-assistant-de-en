@@ -1,0 +1,28 @@
+{
+  "lines": [
+    {"id": 1, "name": "Linie 1 – Portionieren", "status": "running", "output_per_hour": 2350, "target_per_hour": 2400, "oee": 0.89, "machines": [1, 2]},
+    {"id": 2, "name": "Linie 2 – Tiefziehverpackung", "status": "degraded", "output_per_hour": 1480, "target_per_hour": 2200, "oee": 0.64, "machines": [3, 4, 5]},
+    {"id": 3, "name": "Linie 3 – Endkontrolle", "status": "stopped", "output_per_hour": 0, "target_per_hour": 2200, "oee": 0.0, "machines": [6, 7, 8]}
+  ],
+  "machines": [
+    {"id": 1, "name": "Slicer SL-110", "line_id": 1, "status": "running"},
+    {"id": 2, "name": "Dosierer D-120", "line_id": 1, "status": "running"},
+    {"id": 3, "name": "Tiefziehmaschine TZ-210", "line_id": 2, "status": "error"},
+    {"id": 4, "name": "Schalenversiegler V-220", "line_id": 2, "status": "running"},
+    {"id": 5, "name": "Etikettierer ET-230", "line_id": 2, "status": "running"},
+    {"id": 6, "name": "Metalldetektor MD-310", "line_id": 3, "status": "error"},
+    {"id": 7, "name": "Kontrollwaage KW-320", "line_id": 3, "status": "idle"},
+    {"id": 8, "name": "Kartonierer K-330", "line_id": 3, "status": "idle"}
+  ],
+  "alarms": [
+    {"id": "A-2001", "code": "E-710", "machine_id": 6, "line_id": 3, "severity": "critical", "message_de": "Metalldetektor: Fremdkörper erkannt, Band gestoppt", "message_en": "Metal detector: foreign body detected, belt stopped", "raised_at": "2026-12-08T09:42:00", "active": true},
+    {"id": "A-2002", "code": "E-720", "machine_id": 3, "line_id": 2, "severity": "critical", "message_de": "Siegeltemperatur zu niedrig", "message_en": "Sealing temperature too low", "raised_at": "2026-12-08T09:15:00", "active": true},
+    {"id": "A-2003", "code": "W-730", "machine_id": 3, "line_id": 2, "severity": "warning", "message_de": "Oberfolie fast leer", "message_en": "Top film roll almost empty", "raised_at": "2026-12-08T09:05:00", "active": true},
+    {"id": "A-2004", "code": "W-750", "machine_id": 2, "line_id": 1, "severity": "warning", "message_de": "Produkttemperatur über 6 °C", "message_en": "Product temperature above 6 °C", "raised_at": "2026-12-08T08:50:00", "active": true},
+    {"id": "A-2005", "code": "E-740", "machine_id": 5, "line_id": 2, "severity": "warning", "message_de": "Etikett fehlt oder nicht lesbar", "message_en": "Label missing or unreadable", "raised_at": "2026-12-08T07:30:00", "active": false}
+  ],
+  "tickets": [
+    {"id": "T-0107", "machine_id": 3, "description": "Siegelwerkzeug ungleichmäßig warm, Siegelnaht undicht", "priority": "high", "status": "open", "created_at": "2026-12-07T16:20:00"},
+    {"id": "T-0108", "machine_id": 1, "description": "Messer stumpf, Scheiben reißen", "priority": "medium", "status": "open", "created_at": "2026-12-08T06:10:00"}
+  ]
+}

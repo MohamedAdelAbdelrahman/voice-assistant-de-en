@@ -35,6 +35,7 @@ from fastapi.responses import FileResponse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from functions.company import load_company  # noqa: E402
 from functions.tools import ShopFloor  # noqa: E402
 from server.session import VoiceSession  # noqa: E402
 
@@ -55,14 +56,16 @@ class Models:
 
         t0 = time.perf_counter()
         self.args = args
+        self.company = load_company(args.company)
         self.log = LatencyLog(args.log)
         self.vad = VoiceActivityDetector()
         self.vad.warmup()
-        self.stt = SpeechToText(args.stt_model)
+        self.stt = SpeechToText(args.stt_model, initial_prompt=self.company.stt_prompts())
         self.stt.warmup()
         self.tts = TextToSpeech()
         self.tts.warmup()
-        self.shop = ShopFloor()  # shared: a ticket created in one tab shows up in the others
+        # Shared: a ticket created in one tab shows up in the others.
+        self.shop = ShopFloor.for_company(self.company)
         self._make_assistant = lambda: make_assistant(args.llm, args.llm_model, shop=self.shop, log=self.log)
         warm = self._make_assistant()
         warm.warmup()
@@ -86,9 +89,12 @@ def create_app(models: Models) -> FastAPI:
 
     @app.get("/api/info")
     def info() -> dict[str, Any]:
-        a = models.args
+        a, c = models.args, models.company
+        docs = models.shop.knowledge.documents if "ask_knowledge" in models.shop.tools else {}
         return {"llm": a.llm, "llm_model": a.llm_model or "default", "stt_model": a.stt_model,
-                "startup_s": models.startup_s, "interpreter": models.interpreter is not None}
+                "startup_s": models.startup_s, "interpreter": models.interpreter is not None,
+                "company": c.name, "assistant_name": c.assistant_name, "tools": list(models.shop.tools),
+                "documents": docs}
 
     @app.websocket("/ws")
     async def ws(socket: WebSocket) -> None:
@@ -120,7 +126,7 @@ def create_app(models: Models) -> FastAPI:
                     emit({"type": "done"})
 
         send_task = asyncio.create_task(sender())
-        emit({"type": "tickets", "tickets": models.shop.data["tickets"][-5:]})
+        emit({"type": "tickets", "tickets": models.shop.recent_tickets(5)})
         try:
             while True:
                 msg = await socket.receive()
@@ -145,7 +151,7 @@ def create_app(models: Models) -> FastAPI:
                     else:
                         emit({"type": "error", "message": f"unknown message {kind!r}"})
                 if msg.get("bytes") is not None or kind in ("text", "confirm"):
-                    emit({"type": "tickets", "tickets": models.shop.data["tickets"][-5:]})
+                    emit({"type": "tickets", "tickets": models.shop.recent_tickets(5)})
         except WebSocketDisconnect:
             pass
         finally:
@@ -163,6 +169,7 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--stt-model", default="small")
+    ap.add_argument("--company", default=None, help="folder name in companies/ (default: $COMPANY or muster_metall)")
     ap.add_argument("--llm", default="ollama", choices=["ollama", "claude"])
     ap.add_argument("--llm-model", default=None)
     ap.add_argument("--log", default="results/live_raw.jsonl", help="per-stage latency records of live turns")

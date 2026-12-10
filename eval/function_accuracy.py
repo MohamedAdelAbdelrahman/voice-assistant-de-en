@@ -27,6 +27,8 @@ from typing import Any, Iterable
 
 from eval.wer import load
 
+LEGACY_NAMES = {"ask_manual": "ask_knowledge"}
+
 
 def _canon(value: Any) -> Any:
     if isinstance(value, str):
@@ -50,7 +52,8 @@ def args_match(expected: dict[str, Any], free: list[str], actual: dict[str, Any]
 
 def score_turn(item: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
     """Score one turn. ``record`` needs ``language`` and ``tool_calls`` [{name, args, result}]."""
-    calls = record.get("tool_calls", [])
+    # ask_manual was renamed to ask_knowledge on Day 10; older raw results still score.
+    calls = [dict(c, name=LEGACY_NAMES.get(c["name"], c["name"])) for c in record.get("tool_calls", [])]
     same = [c for c in calls if c["name"] == item["function"]]
     hit = next((c for c in same if args_match(item["args"], item["free_args"], c["args"])), None)
     out = {

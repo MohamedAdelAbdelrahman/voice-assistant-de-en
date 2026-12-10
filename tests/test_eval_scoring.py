@@ -50,19 +50,19 @@ def test_args_match(expected, free, actual, ok):
     assert args_match(expected, free, actual) is ok
 
 
-MANUAL_ITEM = {"id": "de_20", "lang": "de", "route": "tool", "function": "ask_manual", "text": "Was bedeutet E-204?",
+MANUAL_ITEM = {"id": "de_20", "lang": "de", "route": "tool", "function": "ask_knowledge", "text": "Was bedeutet E-204?",
                "args": {"language": "de"}, "free_args": ["question"], "section": "E-204"}
 
 
 def _manual_call(source):
-    return {"name": "ask_manual", "args": {"question": "E 204", "language": "de"},
+    return {"name": "ask_knowledge", "args": {"question": "E 204", "language": "de"},
             "result": {"sections": [{"source": source}]}}
 
 
 def test_score_turn_handbook_section():
-    good = score_turn(MANUAL_ITEM, {"language": "de", "tool_calls": [_manual_call("handbook/de.md#E-204")]})
-    assert good == {"language": True, "function": True, "args": True, "called": ["ask_manual"], "section": True}
-    wrong = score_turn(MANUAL_ITEM, {"language": "en", "tool_calls": [_manual_call("handbook/de.md#E-205")]})
+    good = score_turn(MANUAL_ITEM, {"language": "de", "tool_calls": [_manual_call("handbook.de.md#E-204")]})
+    assert good == {"language": True, "function": True, "args": True, "called": ["ask_knowledge"], "section": True}
+    wrong = score_turn(MANUAL_ITEM, {"language": "en", "tool_calls": [_manual_call("handbook.de.md#E-205")]})
     assert wrong["section"] is False and wrong["language"] is False
 
 

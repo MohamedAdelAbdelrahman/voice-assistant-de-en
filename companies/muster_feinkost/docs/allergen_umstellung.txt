@@ -1,0 +1,24 @@
+SOP Allergen-Umstellung (Muster Feinkost, fiktiv)
+
+Gilt für alle Linien. Nur auf Deutsch vorhanden. Die Stichwörter enthalten englische
+Begriffe, damit auch englische Fragen diesen Abschnitt finden.
+
+Reihenfolge der Produkte:
+Produkte ohne Allergene laufen zuerst, dann Produkte mit Milch (z. B. Käsespätzle),
+zuletzt Produkte mit Ei und Senf. Eine Umstellung in die andere Richtung braucht
+immer eine Allergen-Reinigung.
+Stichwörter: Reihenfolge, Planung, Produktwechsel, order, sequence, allergen changeover
+
+Allergen-Reinigung bei Produktwechsel:
+Linie leer fahren und alle Produktreste entfernen. Alle Teile mit Produktkontakt nass
+reinigen wie zum Schichtende, auch Dosierer und Förderbänder. Danach einen
+Allergen-Schnelltest (Abklatsch) an drei Stellen nehmen: Dosierer, Schalenband,
+Siegelwerkzeug. Erst wenn alle drei Tests negativ sind, gibt die Qualitätssicherung
+die Linie frei.
+Stichwörter: Allergen, Reinigung, Umstellung, Schnelltest, Abklatsch, Freigabe, allergen, changeover, cleaning, swab test, release
+
+Etiketten bei der Umstellung:
+Alle Etiketten des alten Produkts vom Etikettierer und aus dem Linienbereich entfernen.
+Das erste Etikett des neuen Produkts prüfen zwei Personen: stimmt die Allergenliste
+mit dem Produktdatenblatt überein? Das Ergebnis wird im Umstellprotokoll unterschrieben.
+Stichwörter: Etikett, Allergenliste, Kennzeichnung, Vier-Augen-Prinzip, label, allergen labelling, check

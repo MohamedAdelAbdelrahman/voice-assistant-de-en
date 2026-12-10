@@ -1,4 +1,4 @@
-"""Build ``functions/data/telemetry.json`` from the AI4I 2020 dataset.
+"""Build ``companies/muster_metall/data/telemetry.json`` from the AI4I 2020 dataset.
 
 The 12 mock machines get 10 consecutive AI4I records each (one per minute), so
 the values are real-looking and move a little over time. The windows are picked
@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 from functions.telemetry import FAILURE_MODES, check_rules  # noqa: E402
 
 CSV_PATH = ROOT / "data" / "external" / "ai4i2020.csv"
-OUT_PATH = ROOT / "functions" / "data" / "telemetry.json"
+OUT_PATH = ROOT / "companies" / "muster_metall" / "data" / "telemetry.json"
 WINDOW = 10
 SNAPSHOT_AT = "2026-11-26T09:00:00"  # same morning as the alarms in shopfloor.json
 

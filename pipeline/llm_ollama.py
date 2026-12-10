@@ -24,9 +24,11 @@ from typing import Any, Iterator
 import httpx
 import ollama
 
-from functions.manual import manual_intent
+from functions.knowledge import knowledge_intent
 from functions.tools import ShopFloor, openai_tools
-from pipeline.llm import APOLOGY, LANG_NAMES, SYSTEM_PROMPT, Confirm, TurnResult, compact_tool_result, execute_tool
+from pipeline.llm import (
+    APOLOGY, GENERAL_MARKER, LANG_NAMES, Confirm, TurnResult, build_system_prompt, compact_tool_result, execute_tool, safety_guard,
+)
 from pipeline.timing import LatencyLog
 
 # Chosen on 6 DE/EN test questions (GTX 1650, 4 GB):
@@ -36,13 +38,20 @@ from pipeline.timing import LatencyLog
 DEFAULT_OLLAMA_MODEL = "qwen2.5:3b"
 
 
-def _language_note(lang: str) -> dict[str, str]:
+def _language_note(lang: str, first: bool = False) -> dict[str, str]:
     """Reply-language reminder, sent as the last message before the model writes.
 
     User role, not system: see the module docstring (system messages would break
     the prompt cache). Ollama merges it with a directly preceding user message.
+
+    Before the first request it also repeats the general-answer rule: in the system
+    prompt alone qwen2.5:3b never started a general answer with the marker (0/4 on
+    Day 10); right before it writes, it does.
     """
-    return {"role": "user", "content": f"Reply in {LANG_NAMES[lang]}."}
+    note = f"Reply in {LANG_NAMES[lang]}."
+    if first:
+        note += f' If you answer without a tool, start with "{GENERAL_MARKER[lang]},".'
+    return {"role": "user", "content": note}
 
 
 class OllamaAssistant:
@@ -59,9 +68,9 @@ class OllamaAssistant:
         num_predict: int = 200,  # hard cap per request: spoken answers are short
         temperature: float = 0.2,
         keep_alive: str = "30m",
-        route_manual: bool = True,  # run ask_manual up front for clear how-to/safety questions
+        route_knowledge: bool = True,  # run ask_knowledge up front for clear how-to/safety questions
     ) -> None:
-        self.route_manual = route_manual
+        self.route_knowledge = route_knowledge
         self.shop = shop or ShopFloor()
         self.model = model
         self.client = client or ollama.Client(host=host, timeout=120)
@@ -70,8 +79,8 @@ class OllamaAssistant:
         self.max_tool_rounds = max_tool_rounds
         self.options = {"num_ctx": num_ctx, "num_predict": num_predict, "temperature": temperature}
         self.keep_alive = keep_alive
-        self.tools = openai_tools()
-        self.system = {"role": "system", "content": SYSTEM_PROMPT}
+        self.tools = openai_tools(self.shop.schemas)
+        self.system = {"role": "system", "content": build_system_prompt(self.shop)}
         self.history: list[dict[str, Any]] = []
         self.last = TurnResult(model=model)
 
@@ -98,9 +107,20 @@ class OllamaAssistant:
         t0 = time.perf_counter()
         start_len = len(self.history)
         self.history.append({"role": "user", "content": text})
-        self.history.append(_language_note(lang))
-        if self.route_manual and manual_intent(text):
-            self._prefetch_manual(text, lang, result)
+        note_at = len(self.history)
+        self.history.append(_language_note(lang, first=True))
+        if guard := safety_guard(self.shop, text, lang, result, self.log):
+            self.history.append({"role": "assistant", "content": guard})
+            result.text, result.first_token_ms = guard, round((time.perf_counter() - t0) * 1000, 1)
+            result.total_ms = result.first_token_ms
+            yield guard
+            return
+        if self.route_knowledge and "ask_knowledge" in self.shop.tools and knowledge_intent(text):
+            self._prefetch_knowledge(text, lang, result)
+            if result.prefetched:
+                # The answer comes from a document: no general-answer marker (it led to
+                # "Allgemein gesagt" in front of a lockout procedure).
+                self.history[note_at] = _language_note(lang)
 
         try:
             while result.requests <= self.max_tool_rounds:
@@ -135,20 +155,20 @@ class OllamaAssistant:
                 "output_tokens": result.output_tokens, "error": result.error,
             })
 
-    def _prefetch_manual(self, text: str, lang: str, result: TurnResult) -> None:
-        """Run ask_manual before the first LLM request and add it to the history as if
+    def _prefetch_knowledge(self, text: str, lang: str, result: TurnResult) -> None:
+        """Run ask_knowledge before the first LLM request and add it to the history as if
         the model had called it. Saves one LLM round trip, and the model can no longer
-        skip the handbook. Only used when the search finds something; otherwise the
+        skip the documents. Only used when the search finds something; otherwise the
         model decides on its own (it may still call any tool)."""
         args = {"question": text, "language": lang}
-        out = self.shop.call("ask_manual", args)
+        out = self.shop.call("ask_knowledge", args)
         if not out.get("found"):
             return
-        execute_tool(self.shop, "ask_manual", args, None, result, self.log)
+        execute_tool(self.shop, "ask_knowledge", args, None, result, self.log)
         result.prefetched = True
         self.history += [
-            {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "ask_manual", "arguments": args}}]},
-            {"role": "tool", "tool_name": "ask_manual", "content": compact_tool_result(out, lang)},
+            {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "ask_knowledge", "arguments": args}}]},
+            {"role": "tool", "tool_name": "ask_knowledge", "content": compact_tool_result(out, lang)},
             _language_note(lang),
         ]
 

@@ -1,7 +1,7 @@
 # Wartungshandbuch (DE)
 
 Fiktives Handbuch für das Demo-Werk (Linien 1–5, Maschinen 1–12). Ein Abschnitt pro
-Alarmcode oder Vorgehen. `en.md` hat dieselben Abschnitte mit denselben IDs.
+Alarmcode oder Vorgehen. `handbook.en.md` hat dieselben Abschnitte mit denselben IDs.
 Die Zeilen "Stichwörter" dienen nur der Suche und werden nicht vorgelesen.
 
 ## [E-204] Spindeltemperatur zu hoch

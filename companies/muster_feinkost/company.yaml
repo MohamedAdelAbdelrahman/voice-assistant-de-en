@@ -1,0 +1,30 @@
+# Example company 2: chilled ready meals and salads (portioning, thermoform packaging, final inspection).
+# Fictional plant; "Muster" is German for "sample". Shows that a second plant runs
+# from its own config, data and documents without code changes.
+name: Muster Feinkost GmbH
+assistant_name: Lena
+industry: food packaging
+
+languages: [de, en]
+
+# No sensor data in this plant: get_machine_telemetry is left out, so the assistant
+# neither sees the tool nor offers it.
+tools: [get_line_status, list_alarms, create_ticket, ask_knowledge]
+
+# alarms.{de,en}.md: one document in two languages (Markdown)
+# hygiene.{de,en}.md: hygiene and safety rules (Markdown)
+# allergen_umstellung.txt: allergen changeover SOP, German only (plain text)
+# product_sheets.pdf: two product sheets, English only (PDF)
+documents: docs
+
+data:
+  adapter: json
+  shopfloor: data/shopfloor.json
+
+contact:
+  de: die Schichtleitung oder die Qualitätssicherung
+  en: your shift leader or quality assurance
+
+vocabulary:
+  de: [Linie 2, Maschine 6, Ticket, Wartungsticket, Alarm, Priorität hoch, Metalldetektor, Tiefziehmaschine, Siegeltemperatur, Slicer, Etikettierer, Allergen, Käsespätzle]
+  en: [Line 2, machine 6, ticket, maintenance ticket, alarm, high priority, metal detector, thermoformer, sealing temperature, slicer, labeller, allergen]

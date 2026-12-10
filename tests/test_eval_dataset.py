@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from functions.tools import TOOL_SCHEMAS, ShopFloor
+from functions.tools import ShopFloor
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from make_eval_dataset import build  # noqa: E402
 
 ROWS = [json.loads(line) for line in (ROOT / "eval" / "dataset.jsonl").read_text(encoding="utf-8").splitlines()]
-SCHEMAS = {s["name"]: s["parameters"] for s in TOOL_SCHEMAS}
+SCHEMAS = {s["name"]: s["parameters"] for s in ShopFloor().schemas}
 
 
 def test_file_is_up_to_date_with_the_generator():
@@ -40,9 +40,9 @@ def test_expected_call_is_valid(row):
     assert "error" not in out, out
 
 
-@pytest.mark.parametrize("row", [r for r in ROWS if r["function"] == "ask_manual"], ids=lambda r: r["id"])
+@pytest.mark.parametrize("row", [r for r in ROWS if r["function"] == "ask_knowledge"], ids=lambda r: r["id"])
 def test_handbook_items_retrieve_their_section_first(row):
-    out = ShopFloor().call("ask_manual", {"question": row["text"], "language": row["lang"]})
+    out = ShopFloor().call("ask_knowledge", {"question": row["text"], "language": row["lang"]})
     assert out["sections"][0]["source"].endswith("#" + row["section"])
 
 

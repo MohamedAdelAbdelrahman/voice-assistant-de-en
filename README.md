@@ -2,12 +2,12 @@
 
 [![tests](https://github.com/MohamedAdelAbdelrahman/voice-assistant-de-en/actions/workflows/tests.yml/badge.svg)](https://github.com/MohamedAdelAbdelrahman/voice-assistant-de-en/actions/workflows/tests.yml)
 
-A voice assistant for the shop floor. Ask in German or English ("Wie ist der Status von Linie 2?", "Create a maintenance ticket for machine 7.") and get a spoken answer in the same language. Response time is measured and optimized one stage at a time.
+A voice assistant for the shop floor. Ask in German or English ("Wie ist der Status von Linie 2?", "Create a maintenance ticket for machine 7.") and get a spoken answer in the same language. It answers from the company's own data and documents, and a new company is set up with a config file and a folder of documents, without code changes. Response time is measured and optimized one stage at a time.
 
 ```
 Silero VAD → faster-whisper (STT + language ID) → local LLM (Ollama) + function calling ─┬─ get_line_status / list_alarms / create_ticket
                                                                                          ├─ get_machine_telemetry (AI4I 2020 data)
-                                                                                         └─ ask_manual (maintenance handbook search)
+                                                                                         └─ ask_knowledge (search over the company's documents)
                                                   → sentence streaming → Piper TTS
 ```
 
@@ -32,10 +32,12 @@ python scripts/run_file.py eval/samples --llm claude   # optional: Claude API, k
 python scripts/run_file.py eval/samples --tts-out results/answers   # also speak the answers, sentence by sentence (Piper, voices download on first use)
 python scripts/compare_streaming.py eval/samples   # first audio with vs. without streaming -> results/streaming.md
 python scripts/fetch_datasets.py                  # free eval datasets (FLEURS, AI4I 2020), see DATASETS.md
+python -m eval.routes                              # text check: tool / document / general / safety route per question
 pytest
 
 # live push-to-talk app in the browser (microphone)
 python -m server.app                               # loads + warms up all models, then http://127.0.0.1:8000
+python -m server.app --company muster_feinkost     # the second example company (food packaging)
 python scripts/live_client.py eval/samples/*.wav   # or drive it with WAV files instead of the microphone
 ```
 
@@ -49,11 +51,28 @@ python scripts/live_client.py eval/samples/*.wav   # or drive it with WAV files 
 
 Latency from button release to the first spoken word: p50 5.1 s, p95 6.5 s on 40 recordings ([results/live.md](results/live.md)). Push-to-talk saves the 1 s end-of-speech wait of the hands-free pipeline. The 2 s target is not reached yet: STT (~3 s on CPU) and the LLM tool round (~2 s) are the remaining large parts.
 
-## Maintenance handbook (`ask_manual`)
+## Company knowledge base and config
 
-How-to and safety questions ("Was bedeutet E-204?", "What do I have to do before I open a machine?") are answered from a short fictional DE/EN handbook in `functions/data/manual/`, one section per alarm code or procedure. `functions/manual.py` searches it with BM25: no extra model, under 1 ms per query, and it copes with STT spellings of alarm codes ("E 204", "E204") and German compounds. Answers name their handbook section.
+Everything plant-specific lives in one folder per company:
 
-qwen2.5:3b often answered safety questions from general knowledge instead of calling the tool, even with explicit prompt rules (7/10 correct on a text check). The Ollama backend therefore runs the handbook search up front when the question is clearly a how-to or safety question. This brought the check to 10/10 and saves one LLM round trip.
+```
+companies/muster_feinkost/
+  company.yaml      company and assistant name, languages, enabled tools, data source, STT vocabulary
+  docs/             alarms.de.md + alarms.en.md, hygiene.de.md + hygiene.en.md, allergen_umstellung.txt, product_sheets.pdf
+  data/             shopfloor.json (mock MES snapshot)
+```
+
+Two fictional example companies are included: `muster_metall` (metal parts: presses, CNC mills, welding; the default) and `muster_feinkost` (chilled food packaging: slicer, thermoformer, metal detector; no sensor data, so its telemetry tool is switched off). The same code serves both; `--company` or the `COMPANY` environment variable picks one.
+
+**Documents (`ask_knowledge`).** Every `.md`, `.txt` and `.pdf` in `docs/` is split into sections and indexed with BM25 at startup (`functions/knowledge.py`, `pypdf` for PDFs). Markdown is split at `##` headings, text files at short title lines, PDFs per page. `name.de.md` and `name.en.md` are one document in two languages: a question in either language finds the section, and the text comes back in the reply language. A document in only one language is returned as it is, and the LLM answers in the user's language. Every hit carries its source (`hygiene.en.md#HYG-GLASS`, `product_sheets.pdf#page-2`), which the UI shows next to the answer. BM25 needs no extra model, takes about a millisecond, and copes with STT spellings of alarm codes ("E 204", "E204") and German compounds.
+
+qwen2.5:3b often answered how-to and safety questions from general knowledge instead of calling the tool (7/10 on a Day 4 text check). The Ollama backend therefore runs the document search up front when a question is clearly a how-to or safety question, which brought that check to 10/10.
+
+**Data adapter.** The shop-floor tools never read the JSON directly. They go through a small interface in `functions/adapters.py` (`lines`, `machines`, `alarms`, `tickets`, `add_ticket`, `machine_telemetry`). The mock JSON is one adapter. A real plant writes its own, for example one that calls the MES or ERP REST API or reads machine states from OPC UA, registers it in `ADAPTERS` and names it in `company.yaml`. Valid line and machine numbers in the tool schemas and the prompt come from the adapter's data.
+
+**General questions and safety.** A question that is not about the plant ("What is torque, actually?") gets a short answer from the model's general knowledge, which starts with "Generally speaking," or "Allgemein gesagt,". Plant facts and procedures always come from the tools and documents. Safety questions are never answered from general knowledge, and this rule is enforced in code, not only in the prompt: if a question is about safety and the documents have no matching section, the app answers with a fixed sentence ("I can't find this in the company documents … please ask your shift leader or quality assurance") and the LLM is not called.
+
+Text check with the real model (`python -m eval.routes`, [results/routes.md](results/routes.md)): 52/54 questions of the eval set take the right route for the metal plant, and 14/14 for the food plant. Function + argument accuracy is unchanged from Day 8 (92%).
 
 ## Sentence-level streaming
 
@@ -67,7 +86,8 @@ Code dependencies include Piper TTS (`piper-tts`, GPL-3.0), used unmodified. The
 
 ```
 pipeline/   vad, stt, llm, tts, sentence streaming + latency timing
-functions/  callable tools + mock shop-floor data + maintenance manual
+companies/  one folder per company: company.yaml, documents, mock data
+functions/  tools, document search, data adapters, company config
 server/     live push-to-talk app (FastAPI + WebSocket, one static page)
 eval/       test recordings, WER + latency scripts
 results/    latency tables and charts

@@ -15,7 +15,7 @@ Fields:
   function             expected tool, or null
   args                 arguments that must match exactly
   free_args            arguments that are free text: they must be present, any value
-  section              ask_manual only: the handbook section that must be retrieved
+  section              ask_knowledge only: the document section that must be retrieved
   reference            interpreter only: the reference translation (for chrF)
 
 Usage:  python scripts/make_eval_dataset.py
@@ -33,7 +33,7 @@ def line(n): return ("get_line_status", {"line_id": n})
 def alarms(**kw): return ("list_alarms", kw)
 def ticket(m, prio): return ("create_ticket", {"machine_id": m, "priority": prio})
 def tele(m): return ("get_machine_telemetry", {"machine_id": m})
-def manual(section): return ("ask_manual", section)
+def manual(section): return ("ask_knowledge", section)
 def interp(reference): return ("interpreter", reference)
 
 
@@ -113,7 +113,7 @@ ITEMS = {
     ],
 }
 
-FREE_ARGS = {"create_ticket": ["description"], "ask_manual": ["question"]}
+FREE_ARGS = {"create_ticket": ["description"], "ask_knowledge": ["question"]}
 
 
 def build() -> list[dict]:
@@ -132,7 +132,7 @@ def build() -> list[dict]:
                 row |= {"route": kind, "function": None, "args": {}, "free_args": []}
                 if kind == "interpreter":
                     row["reference"] = value
-            elif kind == "ask_manual":
+            elif kind == "ask_knowledge":
                 row |= {"route": "tool", "function": kind, "args": {"language": lang},
                         "free_args": FREE_ARGS[kind], "section": value}
             else:

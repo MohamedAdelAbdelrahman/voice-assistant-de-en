@@ -22,6 +22,7 @@ from typing import Any, Callable, Iterator
 
 import anthropic
 
+from functions.knowledge import safety_intent
 from functions.tools import ShopFloor, anthropic_tools
 from pipeline.timing import LatencyLog
 
@@ -32,48 +33,95 @@ FALLBACK_MODELS = {"claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "cla
 MUTATING_TOOLS = {"create_ticket"}
 LANG_NAMES = {"de": "German", "en": "English"}
 
-SYSTEM_PROMPT = """\
-You are the voice assistant on a factory shop floor. Workers talk to you through a \
-headset while they work, in German or English. Your replies are converted to speech.
+GENERAL_MARKER = {"de": "Allgemein gesagt", "en": "Generally speaking"}
 
-You know nothing about this plant: not its current state and not its procedures. \
-For every question, call a tool FIRST and answer only from its result. Never answer \
-a how-to or safety question from general knowledge: the plant's own rules are in the \
-handbook, so use ask_manual.
+_TOOL_RULES = {
+    "get_line_status": (
+        "- Current state (status of a line, OEE, output): get_line_status."
+    ),
+    "list_alarms": (
+        "- Which alarms are active: list_alarms. With more than three alarms, say how many "
+        "there are and name only the critical ones."
+    ),
+    "get_machine_telemetry": (
+        "- Sensor values of one machine (temperature, speed, torque, power, tool wear) or why "
+        "it has a problem or is stopped: get_machine_telemetry. Follow its assessment: "
+        "mention a warning or failure if there is one, and never call values a problem that "
+        "the assessment calls normal."
+    ),
+    "create_ticket": (
+        "- A new maintenance ticket: create_ticket with the user's description; pick priority "
+        "high for safety issues, overheating, leaks or a stopped line, otherwise medium unless "
+        "they say otherwise. The app asks the user to confirm."
+    ),
+    "ask_knowledge": (
+        "- How to do something, what an alarm code means or how to fix it, safety and hygiene "
+        "rules, product facts, who to call: ask_knowledge. Pass the user's question and the "
+        "reply language.\n"
+        "- After ask_knowledge: answer only from the returned document text, in the reply "
+        "language even if the text is in another one. Do not read it out in full: give the "
+        "two or three most important points in your own short sentences, and mention the "
+        "section ID once. If nothing was found, say the documents have no answer and suggest "
+        "{contact}. Never add steps of your own."
+    ),
+}
+
+
+def build_system_prompt(shop: ShopFloor) -> str:
+    """System prompt for one company: its names, its tools, its line and machine numbers.
+
+    It is built once per assistant and never changes afterwards, so it stays a stable
+    prompt-cache prefix (Claude) and KV-cache prefix (Ollama).
+    """
+    c = shop.company
+    lines = f"{shop.line_ids[0]} to {shop.line_ids[-1]}" if shop.line_ids else "?"
+    machines = f"{shop.machine_ids[0]} to {shop.machine_ids[-1]}" if shop.machine_ids else "?"
+    contact = c.contact.get("en", "your shift leader")
+    docs = "ask_knowledge" in shop.tools
+    where = "in the company documents, so use ask_knowledge" if docs else "not available to you"
+    industry = f", {c.industry}" if c.industry else ""
+    rules = "\n".join(_TOOL_RULES[t].format(contact=contact) for t in _TOOL_RULES if t in shop.tools)
+    return f"""\
+You are {c.assistant_name}, the voice assistant on the shop floor of {c.name}{industry}. \
+Workers talk to you through a headset while they work, in German or English. Your \
+replies are converted to speech.
+
+You know nothing about this plant by yourself: not its current state and not its \
+procedures. For every question about the plant, its lines, machines, alarms, tickets, \
+products, procedures or safety, call a tool FIRST and answer only from its result. \
+Never answer a how-to or safety question from general knowledge: the plant's own \
+rules are {where}.
 
 How to answer:
-- Answer in the language named in the latest system note.
+- Answer in the language named in the latest note.
 - Keep it short: one to three spoken sentences. Lead with the answer itself.
 - Plain spoken text only. No markdown, lists, tables, emojis or bullet points.
 - Write numbers so they read naturally aloud ("Linie 2", "64 Teile pro Stunde", \
 "87 Prozent"). Give alarm codes as written, e.g. E-204.
-- Use the tools for every fact about lines, machines, alarms and tickets. Never guess \
-or invent values. If a tool returns an error, say briefly what went wrong.
-- Tool results contain German and English alarm and warning texts; use the one that matches the reply language.
-- Lines are numbered 1 to 5 and machines 1 to 12. If the user does not say which \
+- Never guess or invent values. If a tool returns an error, say briefly what went wrong.
+- Tool results may contain German and English texts; use the one that matches the reply language.
+- Lines are numbered {lines} and machines {machines}. If the user does not say which \
 line or machine they mean and it matters, ask one short question.
-- When the user asks for a maintenance ticket, call create_ticket with their \
-description; pick priority high for safety issues, overheating, leaks or a stopped \
-line, otherwise medium unless they say otherwise. The app asks the user to confirm.
-- If a request is outside what the tools can do, say so in one sentence.
+- If the user asks you to do something no tool can do, say so in one sentence.
 
 Which tool:
-- Current state (status of a line, which alarms are active, OEE, output): \
-get_line_status or list_alarms. With more than three alarms, say how many there are \
-and name only the critical ones.
-- Sensor values of one machine (temperature, speed, torque, power, tool wear) or why \
-it has a problem or is stopped: get_machine_telemetry. Follow its assessment: \
-mention a warning or failure if there is one, and never call values a problem that \
-the assessment calls normal.
-- A new maintenance ticket: create_ticket.
-- How to do something, what an alarm code means or how to fix it, safety rules \
-(lockout before opening a machine, protective equipment, emergency stop), who to call: \
-ask_manual. Pass the user's question and the reply language.
-- After ask_manual: answer only from the returned handbook text. Do not read it out \
-in full: give the two or three most important steps in your own short sentences, and \
-mention the section ID once. If nothing was found, say the handbook has no answer and \
-suggest the maintenance hotline. Never add steps of your own.
+{rules}
+
+General questions: a question that is not about this plant and not about safety, \
+such as what a technical term means or how a method works in general, may be answered \
+from general knowledge without a tool. Then start with "Generally speaking," in \
+English or "Allgemein gesagt," in German, and use at most two sentences. Never do \
+this for safety, for this plant's procedures or for plant data.
 """
+
+
+# Safety questions the documents don't cover are never answered by the LLM (see safety_guard).
+NO_SAFETY_ANSWER = {
+    "de": "Dazu finde ich nichts in den Unterlagen. Sicherheitsfragen beantworte ich nicht "
+          "aus Allgemeinwissen. Bitte frag {contact}.",
+    "en": "I can't find this in the company documents, and I don't answer safety questions "
+          "from general knowledge. Please ask {contact}.",
+}
 
 APOLOGY = {
     "de": "Entschuldigung, ich kann gerade keine Antwort abrufen. Bitte versuche es gleich noch einmal.",
@@ -106,10 +154,25 @@ class TurnResult:
     output_tokens: int = 0
     cache_read_tokens: int = 0
     error: str | None = None
-    prefetched: bool = False  # ask_manual ran before the LLM (intent router), not chosen by it
+    prefetched: bool = False  # ask_knowledge ran before the LLM (intent router), not chosen by it
+    guarded: bool = False  # safety question without a document answer: fixed reply, no LLM
     # A data-changing tool call the confirm callback deferred: the turn ends without an
     # LLM answer and the app asks the user (Day 9). Run it later with shop.call().
     pending: ToolCall | None = None
+
+    @property
+    def route(self) -> str:
+        """How the turn was answered: tool, document, general, safety_refusal or confirm."""
+        if self.guarded:
+            return "safety_refusal"
+        if self.pending:
+            return "confirm"
+        names = {c.name for c in self.tool_calls if c.ok}
+        if names - {"ask_knowledge"}:
+            return "tool"
+        if any(c.name == "ask_knowledge" and c.result.get("found") for c in self.tool_calls):
+            return "document"
+        return "general"
 
 
 # Tool result the model sees for a deferred call (only matters if the history is reused).
@@ -151,6 +214,26 @@ def execute_tool(
         log._write({"stage": "tool", "ms": ms, "tool": name, "ok": "error" not in out,
                     **({"pending": True} if decision is None else {})})
     return out
+
+
+def safety_guard(shop: ShopFloor, text: str, lang: str, result: TurnResult, log: LatencyLog | None) -> str | None:
+    """Fixed reply for a safety question the company documents don't answer, else None.
+
+    The rule "never answer safety questions from general knowledge" is enforced here in
+    code, not left to the prompt: a 3B model follows such rules only most of the time.
+    The search result is recorded as an ask_knowledge call, so the turn shows what was
+    looked up.
+    """
+    if not safety_intent(text):
+        return None
+    if "ask_knowledge" in shop.tools:
+        args = {"question": text, "language": lang}
+        if shop.call("ask_knowledge", args).get("found"):
+            return None  # the documents cover it: the LLM answers from them as usual
+        execute_tool(shop, "ask_knowledge", args, None, result, log)
+    result.guarded = True
+    contact = shop.company.contact.get(lang) or {"de": "die Schichtleitung", "en": "your shift leader"}[lang]
+    return NO_SAFETY_ANSWER[lang].format(contact=contact)
 
 
 _LANG_KEYS = ("de", "en")
@@ -196,8 +279,8 @@ def make_assistant(backend: str = "ollama", model: str | None = None, **kwargs: 
     raise ValueError(f"unknown LLM backend {backend!r} (use 'ollama' or 'claude')")
 
 
-def _tools_for_streaming() -> list[dict[str, Any]]:
-    tools = [dict(t, eager_input_streaming=True) for t in anthropic_tools()]
+def _tools_for_streaming(shop: ShopFloor) -> list[dict[str, Any]]:
+    tools = [dict(t, eager_input_streaming=True) for t in anthropic_tools(shop.schemas)]
     # Cache breakpoint after the last tool: tools + system prompt form the stable prefix.
     tools[-1]["cache_control"] = {"type": "ephemeral"}
     return tools
@@ -225,8 +308,8 @@ class Assistant:
         self.confirm = confirm
         self.max_tool_rounds = max_tool_rounds
         self.max_tokens = max_tokens
-        self.tools = _tools_for_streaming()
-        self.system = [{"type": "text", "text": SYSTEM_PROMPT}]
+        self.tools = _tools_for_streaming(self.shop)
+        self.system = [{"type": "text", "text": build_system_prompt(self.shop)}]
         self.history: list[dict[str, Any]] = []
         self.last: TurnResult = TurnResult()
 
@@ -258,6 +341,13 @@ class Assistant:
         # Append-only history keeps the cached prefix valid across turns.
         self.history.append({"role": "user", "content": text})
         self.history.append({"role": "system", "content": f"Reply in {LANG_NAMES[lang]}."})
+
+        if guard := safety_guard(self.shop, text, lang, result, self.log):
+            self.history.append({"role": "assistant", "content": guard})
+            result.text, result.first_token_ms = guard, round((time.perf_counter() - t0) * 1000, 1)
+            result.total_ms = result.first_token_ms
+            yield guard
+            return
 
         json_retries = 0
         try:
