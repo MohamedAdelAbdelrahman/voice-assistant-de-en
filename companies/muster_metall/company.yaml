@@ -28,3 +28,31 @@ contact:
 vocabulary:
   de: [Linie 3, Maschine 7, Ticket, Wartungsticket, Alarm, Priorität hoch, Spindel, Werkzeugverschleiß, Not-Aus]
   en: [Line 3, machine 7, ticket, maintenance ticket, alarm, high priority, spindle, tool wear, emergency stop]
+
+# Interpreter mode: German -> English terms, used in both directions. Only the terms
+# found in a sentence are sent with it. Alarm codes, machine names and numbers need
+# no entry: the interpreter keeps them unchanged.
+glossary:
+  Spindel: spindle
+  Lager: bearing
+  Kühlmittel: coolant
+  Kühlschmierstoff: coolant
+  Kühlmittelfilter: coolant filter
+  Werkzeugverschleiß: tool wear
+  Werkzeugwechsel: tool change
+  Fräser: milling cutter
+  CNC-Fräse: CNC milling machine
+  Spannfutter: chuck
+  Entgratstation: deburring station
+  Schweißroboter: welding robot
+  Lackierroboter: painting robot
+  Trockenofen: drying oven
+  Prüfstation: inspection station
+  Montageband: assembly line
+  Schrauber: nutrunner
+  Schutzhaube: safety guard
+  Not-Aus: emergency stop
+  Störung: fault
+  Ausschuss: scrap
+  Schichtleitung: shift leader
+  Instandhaltung: maintenance team

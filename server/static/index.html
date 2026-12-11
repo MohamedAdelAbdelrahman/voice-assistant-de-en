@@ -199,7 +199,8 @@ function closeCard(text) {
 function answer(yes) { if (busy) return; stopPlayback(); ensurePlayCtx(); setBusy(true, "…"); ws.send(JSON.stringify({ type: "confirm", yes })); }
 
 const ROUTES = { tool: "from plant data", document: "from company documents", general: "general knowledge / no lookup",
-                 safety_refusal: "safety question not covered by the documents", confirm: "waiting for confirmation" };
+                 safety_refusal: "safety question not covered by the documents", confirm: "waiting for confirmation",
+                 interpreter: "interpreter", mode: "mode switched by voice" };
 
 // ---------- websocket ----------
 function connect() {
@@ -221,6 +222,7 @@ function connect() {
       case "tool": if (!current) current = bubble("bot", "");
         chip(current, ev.sources ? `${ev.name} → ${ev.sources.join(", ") || "nothing found"}` : `${ev.name}(${JSON.stringify(ev.args)})`,
              ev.pending ? "pending" : ev.ok ? "ok" : "err"); break;
+      case "glossary": if (current) chip(current, "glossary: " + ev.terms.map(t => `${t.source} → ${t.target}`).join(", "), "ok"); break;
       case "confirm_request": confirmCard(ev); current = null; break;
       case "say":  // app-written sentence; the confirmation question is already shown as the card
         if (!(pendingCard && pendingCard.querySelector(".text").textContent === ev.text)) bubble("bot", ev.text);

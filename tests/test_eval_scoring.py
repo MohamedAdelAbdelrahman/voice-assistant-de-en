@@ -132,3 +132,25 @@ def test_baseline_report_builds():
     assert "| **First audio** | 2.03 s | 2.03 s |" in text
     assert "not reached** (0 of 4 runs under 2.0 s)" in text
     assert "| Right tool + arguments | 100% (2/2) | 100% (2/2) | 100% (1/1) | 100% (1/1) |" in text
+
+
+def test_summarize_keeps_interpreter_turns_apart():
+    base = {"kind": "audio", "lang": "de", "eos_wait_ms": 1000, "vad_ms": 10, "stt_ms": 3000,
+            "first_token_ms": 500, "first_audio_ms": 900, "spoken_ms": 2000}
+    rows = [{**base, "route": "tool"}, {**base, "route": "interpreter", "first_audio_ms": 400}]
+    res = summarize(rows)
+    assert res["all"]["stt"]["n"] == 2 and res["all"]["first_audio"]["n"] == 1
+    assert res["interpreter"]["first_audio"]["p50"] == pytest.approx(4410)
+    assert res["route:tool"]["first_audio"]["n"] == 1
+
+
+def test_interpreter_scores():
+    from eval.interpreter import chrf, kept, protected_tokens, term_hits
+
+    assert protected_tokens("Alarm E-512 an Maschine 7, TZ 210 läuft 3,5 Stunden") == ["E512", "TZ210", "7", "3,5"]
+    assert kept("Der Alarm E-512 an Maschine 7.", "Alarm E512 on machine seven.") == (1, 2)
+    assert kept("knapp unter 40.000 Einwohner", "just under 40,000 people") == (1, 1)
+    assert term_hits("Das Spindellager ist defekt", ["Spindel", "Lager", "Not-Aus"]) == (2, 3)
+    assert term_hits("Press the emergency-stop", ["emergency stop"]) == (1, 1)
+    assert chrf(["The spindle is hot."], ["The spindle is hot."]) == 100.0
+    assert chrf(["Die Spindel"], ["The spindle is hot."]) < 50

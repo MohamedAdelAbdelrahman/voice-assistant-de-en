@@ -33,6 +33,7 @@ python scripts/run_file.py eval/samples --tts-out results/answers   # also speak
 python scripts/compare_streaming.py eval/samples   # first audio with vs. without streaming -> results/streaming.md
 python scripts/fetch_datasets.py                  # free eval datasets (FLEURS, AI4I 2020), see DATASETS.md
 python -m eval.routes                              # text check: tool / document / general / safety route per question
+python -m eval.interpreter                          # interpreter: chrF on FLEURS + shop-floor sentences, with/without glossary
 pytest
 
 # live push-to-talk app in the browser (microphone)
@@ -47,7 +48,7 @@ python scripts/live_client.py eval/samples/*.wav   # or drive it with WAV files 
 
 **Confirmation before actions.** The assistant never creates a ticket on its own. When the LLM asks for `create_ticket`, the turn ends and the app reads the ticket back with a fixed sentence: *"Soll ich das Ticket anlegen? Maschine 7, Priorität hoch: die Spindel ist überheizt."* Only an explicit "ja" or "yes" (spoken or as a button) creates it, and "nein", "cancel" or a new question drops it. The yes/no step needs no LLM call, and the user hears speech recognition errors in the description before anything is saved.
 
-**Interpreter mode** (switch at the top): German speech comes out as spoken English and the other way round. This is a first version; the glossary and quality evaluation follow on Day 11.
+**Interpreter mode**, for example a worker and a foreign service technician: German speech comes out as spoken English and the other way round. Switch with the buttons at the top or by voice ("Dolmetscher-Modus", "interpreter mode"; back with "Assistent-Modus" or "Dolmetscher aus"). Spoken commands are matched in code, without an LLM call, and only in short utterances. The company glossary (`glossary:` in `company.yaml`, German → English, used both ways) keeps technical terms consistent: the terms found in a sentence are sent along with it ("Spindel = spindle"), and the UI shows them. Without the glossary the 3B model got 29% of plant terms right into English and 17% into German ("Spannfutter" → "spring feed"); with it, 64 of 64. chrF on the shop-floor sentences rises from 58 to 82 (DE → EN) and from 47 to 67 (EN → DE); on general FLEURS sentences it is 65 and 53 ([results/interpreter.md](results/interpreter.md), `python -m eval.interpreter`). A translation starts after ~0.2 s of LLM time.
 
 Latency from button release to the first spoken word: p50 5.1 s, p95 6.5 s on 40 recordings ([results/live.md](results/live.md)). Push-to-talk saves the 1 s end-of-speech wait of the hands-free pipeline. The 2 s target is not reached yet: STT (~3 s on CPU) and the LLM tool round (~2 s) are the remaining large parts.
 

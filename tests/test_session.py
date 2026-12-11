@@ -159,6 +159,31 @@ def test_interpreter_mode_speaks_the_other_language():
     assert next(e for e in ev if e["type"] == "audio")["language"] == "en"
     assert client.requests == []  # the assistant is not involved
     assert kinds(run(s.set_mode, "chat")) == ["error"]
+    assert next(e for e in ev if e["type"] == "done")["route"] == "interpreter"
+
+
+def test_mode_switch_by_voice_without_llm():
+    s, client = session([], ("Dolmetscher-Modus, bitte.", "de"), ("Linie 2 läuft.", "de"), ("Assistant mode.", "en"))
+    ev = run(s.handle_audio, AUDIO)
+    assert {"type": "mode", "mode": "interpreter"} in ev and s.mode == "interpreter"
+    assert any(e["type"] == "say" and e["text"].startswith("Dolmetscher-Modus") for e in ev)
+    assert ev[-1]["type"] == "done" and ev[-1]["route"] == "mode"
+    assert any(e["type"] == "translating" for e in run(s.handle_audio, AUDIO))
+    ev = run(s.handle_audio, AUDIO)
+    assert s.mode == "assistant" and any(e["type"] == "say" and e["text"].startswith("Assistant mode") for e in ev)
+    assert client.requests == []
+
+
+def test_voice_switch_drops_a_pending_ticket():
+    s, _ = session([chunks(tool_calls=[("create_ticket", TICKET)])],
+                   ("Ticket für Maschine 4, Spindel überhitzt, hoch.", "de"), ("Interpreter mode", "en"))
+    before = len(s.assistant.shop.recent_tickets(100))
+    run(s.handle_audio, AUDIO)
+    assert s.pending
+    ev = run(s.handle_audio, AUDIO)
+    assert s.pending is None and s.mode == "interpreter"
+    assert any(e["type"] == "action_cancelled" for e in ev)
+    assert len(s.assistant.shop.recent_tickets(100)) == before  # nothing created
 
 
 def test_typed_text_and_reset():

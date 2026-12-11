@@ -14,8 +14,9 @@ Each run simulates the live microphone path on a recorded file:
 ``first_audio = eos_wait + vad_trim + stt + LLM/TTS first audio`` is the time from
 "the speaker stopped talking" to "the first sentence can play": the 2.0 s target.
 
-Interpreter items go through end-of-speech, VAD and STT only (that mode comes on
-Day 11). Every tool question is also answered once from its reference text with
+Interpreter items (Day 11) are translated instead (company glossary) and spoken in
+the other language; every assistant turn records its route (tool, document,
+general, safety_refusal, confirm). Every tool question is also answered once from its reference text with
 the correct language, so function accuracy can be split into STT and LLM errors.
 
 One JSON record per run goes to ``results/eval_raw.jsonl``; ``python -m eval.baseline``
@@ -61,13 +62,25 @@ def stage_ms(record: dict[str, Any]) -> dict[str, float]:
 
 
 def summarize(rows: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """p50/p95 per stage over all audio runs, overall and per language."""
+    """p50/p95 per stage over all audio runs, overall and per language, and per route.
+
+    ``all``/``de``/``en`` are assistant turns, as in the Day 7 and Day 8 reports:
+    interpreter turns add only their end-of-speech, VAD and STT times there. They get
+    their own group ``interpreter``; assistant turns are also grouped as ``route:<route>``.
+    """
     groups: dict[str, dict[str, list[float]]] = {}
     for r in rows:
         if r.get("kind") != "audio":
             continue
+        stages = stage_ms(r)
+        interp = r.get("route") == "interpreter"
         for g in ("all", r["lang"]):
-            for k, v in stage_ms(r).items():
+            for k, v in stages.items():
+                if not interp or k in ("eos_wait", "vad_trim", "stt"):
+                    groups.setdefault(g, {}).setdefault(k, []).append(v)
+        if r.get("route"):
+            g = "interpreter" if interp else f"route:{r['route']}"
+            for k, v in stages.items():
                 groups.setdefault(g, {}).setdefault(k, []).append(v)
     return {
         g: {k: {"p50": percentile(v, 50), "p95": percentile(v, 95), "n": len(v)}
@@ -81,7 +94,9 @@ def _calls(turn: Any) -> list[dict[str, Any]]:
 
 
 def run(args: argparse.Namespace) -> None:
+    from functions.company import load_company
     from functions.tools import ShopFloor
+    from pipeline.interpreter import Interpreter
     from pipeline.llm import make_assistant
     from pipeline.streaming import speak_stream
     from pipeline.stt import SAMPLE_RATE, SpeechToText, load_audio
@@ -99,7 +114,10 @@ def run(args: argparse.Namespace) -> None:
     stt = SpeechToText(args.stt_model, beam_size=args.beam_size)
     tts = TextToSpeech()
     assistant = make_assistant("ollama", args.llm_model)
+    interpreter = Interpreter(model=assistant.model, glossary=load_company().glossary)
     vad.warmup(), stt.warmup(), tts.warmup(), assistant.warmup()
+    if any(i["mode"] == "interpreter" for i in items):
+        interpreter.warmup()
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -165,8 +183,19 @@ def run(args: argparse.Namespace) -> None:
                 rec |= {
                     "first_token_ms": turn.first_token_ms, "first_audio_ms": turn.first_audio_ms,
                     "spoken_ms": turn.total_ms, "audio_out_s": turn.audio_s,
-                    "requests": result.requests, "prefetched": result.prefetched,
+                    "requests": result.requests, "prefetched": result.prefetched, "route": result.route,
                     "tool_calls": _calls(result), "answer": turn.text.strip(), "error": result.error,
+                }
+            elif item["mode"] == "interpreter":
+                target = interpreter.target(tr.language)
+                turn = speak_stream(interpreter.stream(tr.text, tr.language), target, tts)
+                r = interpreter.last
+                rec |= {
+                    "first_token_ms": turn.first_token_ms, "first_audio_ms": turn.first_audio_ms,
+                    "spoken_ms": turn.total_ms, "audio_out_s": turn.audio_s, "requests": r.requests,
+                    "route": "interpreter", "target": target, "translation": turn.text.strip(),
+                    "glossary_terms": [list(t) for t in interpreter.last_terms], "tool_calls": [],
+                    "answer": turn.text.strip(), "error": r.error,
                 }
             write(rec)
             fa = rec.get("first_audio_ms")

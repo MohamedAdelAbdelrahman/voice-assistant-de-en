@@ -66,8 +66,9 @@ def build(rows: list[dict[str, Any]], dataset: dict[str, dict[str, Any]], title:
         "## Latency",
         "",
         "Counted from the moment the speaker stops talking. Each row includes the rows above it, except "
-        "the first three, which are the durations of those stages. Interpreter sentences only go as far "
-        "as STT (that mode comes on Day 11), so the LLM rows have fewer runs.",
+        "the first three, which are the durations of those stages. Assistant questions only: interpreter "
+        "sentences add their end-of-speech, VAD and STT times here and have their own table below "
+        "(before Day 11 they stopped after STT), so the LLM rows have fewer runs.",
         "",
         "| Stage | p50 | p95 | p50 DE | p95 DE | p50 EN | p95 EN | Runs |",
         "|---|---|---|---|---|---|---|---|",
@@ -89,8 +90,18 @@ def build(rows: list[dict[str, Any]], dataset: dict[str, dict[str, Any]], title:
         "",
     ]
 
+    route_rows = [(g, lat[g]) for g in sorted(lat) if g.startswith("route:") or g == "interpreter"]
+    if route_rows:
+        L += ["First audio by route (from the end of speech):", "",
+              "| Route | p50 | p95 | Runs |", "|---|---|---|---|"]
+        for g, st in route_rows:
+            fa_ = st.get("first_audio")
+            if fa_:
+                L.append(f"| {ROUTE_NAMES.get(g, g)} | {_s(fa_['p50'])} | {_s(fa_['p95'])} | {fa_['n']} |")
+        L.append("")
+
     # Where the time to first audio goes: median of each part on its own.
-    spoken = [r for r in audio if r.get("first_audio_ms") is not None]
+    spoken = [r for r in audio if r.get("first_audio_ms") is not None and r.get("route") != "interpreter"]
     parts = {
         "End-of-speech wait": [r["eos_wait_ms"] for r in spoken],
         "VAD trim": [r["vad_ms"] for r in spoken],
@@ -171,14 +182,76 @@ def build(rows: list[dict[str, Any]], dataset: dict[str, dict[str, Any]], title:
         times = f" ×{len(reps_)}" if kind == "audio" else ""
         L.append(f"- {i} [{kind}{times}] \"{tr}\": {exp} → {got}")
 
+    L += _routes_section(audio, dataset)
+
     # Non-tool routes, for reference until Days 10-11 add general chat
     other = [r for r in audio if dataset[r["id"]]["route"] in ("general", "out_of_scope") and r["rep"] == 0]
-    if other:
+    if other and not any("route" in r for r in audio):
         L += ["", "General and out-of-scope questions (scored once general chat exists on Day 10; "
               "until then the assistant is told to answer only from tools):", ""]
         L += [f"- {r['id']} ({dataset[r['id']]['route']}) \"{r['transcript']}\": "
               f"{', '.join(c['name'] for c in r['tool_calls']) or 'no tool'} → \"{_short(r['answer'])}\"" for r in other]
     L.append("")
+    return L
+
+
+ROUTE_NAMES = {"route:tool": "Plant data (tool)", "route:confirm": "Ticket, waiting for a yes (tool)",
+               "route:document": "Company documents", "route:general": "General answer / can't do that",
+               "route:safety_refusal": "Safety question, no document (fixed reply)",
+               "interpreter": "Interpreter (translation)"}
+
+
+def _routes_section(audio: list[dict[str, Any]], dataset: dict[str, dict[str, Any]]) -> list[str]:
+    """Route accuracy from audio (Day 10 routes + Day 11 interpreter), and interpreter quality."""
+    from eval.interpreter import chrf, kept
+    from eval.routes import expected_route
+
+    rows = [r for r in audio if "route" in r]
+    if not rows:
+        return []
+    by: dict[str, list[bool]] = defaultdict(list)
+    wrong: dict[tuple, list[int]] = defaultdict(list)
+    for r in rows:
+        item = dataset[r["id"]]
+        exp = "interpreter" if item.get("mode") == "interpreter" else expected_route(item)
+        got = "tool" if r["route"] == "confirm" else r["route"]
+        by[exp].append(got == exp)
+        if got != exp:
+            wrong[(r["id"], r["transcript"], exp, got)].append(r["rep"])
+    L = ["", "## Routes from audio", "",
+         "Which way each recording went: plant data (tool), company documents, a marked general "
+         "answer, or a translation. Interpreter recordings run in interpreter mode, everything else in "
+         "assistant mode. Out-of-scope requests count as *general* (no lookup, the assistant says it "
+         "can't do it). `python -m eval.routes` checks the same from text.", "",
+         "| Expected route | Right | Runs |", "|---|---|---|"]
+    for exp in ("tool", "document", "general", "interpreter"):
+        if by.get(exp):
+            v = by[exp]
+            L.append(f"| {exp} | {sum(v) / len(v):.0%} | {len(v)} |")
+    total = [x for v in by.values() for x in v]
+    L.append(f"| **all** | **{sum(total) / len(total):.0%}** | {len(total)} |")
+    if wrong:
+        L += ["", "Wrong routes:", ""]
+        L += [f"- {i} ×{len(reps)} \"{tr}\": {exp} → {got}" for (i, tr, exp, got), reps in sorted(wrong.items())]
+
+    interp = [r for r in rows if r["route"] == "interpreter"]
+    if interp:
+        first = [r for r in interp if r["rep"] == 0]
+        L += ["", "## Interpreter from audio", "",
+              f"The {len(first)} recorded interpreter sentences (company glossary on), spoken → STT → "
+              "translation → Piper in the other language. chrF against the reference translation; "
+              "`results/interpreter.md` has the text-only scores on FLEURS and the shop-floor set.", "",
+              "| | DE → EN | EN → DE |", "|---|---|---|"]
+        cells = []
+        for lang in ("de", "en"):
+            g = [r for r in first if r["lang"] == lang]
+            refs = [dataset[r["id"]]["reference"] for r in g]
+            cells.append(f"{chrf([r['translation'] for r in g], refs)}" if g else "–")
+        L.append(f"| chrF | {cells[0]} | {cells[1]} |")
+        ks = [kept(dataset[r["id"]]["text"], r["translation"]) for r in first]
+        L += [f"| Codes and numbers kept | {sum(a for a, _ in ks)}/{sum(b for _, b in ks)} (both directions) | |", "",
+              "| File | Heard | Translation | Reference |", "|---|---|---|---|"]
+        L += [f"| {r['id']} | {r['transcript']} | {r['translation']} | {dataset[r['id']]['reference']} |" for r in first]
     return L
 
 

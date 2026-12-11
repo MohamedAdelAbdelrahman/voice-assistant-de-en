@@ -10,4 +10,5 @@ httpx            # FastAPI test client
 pyyaml>=6.0     # companies/<name>/company.yaml
 pypdf>=5.0       # ask_knowledge: PDF documents
 jiwer>=4.0      # eval: word error rate
+sacrebleu>=2.4  # eval: chrF for interpreter mode
 pytest

@@ -71,7 +71,7 @@ class Models:
         warm.warmup()
         if warm.last.error:
             raise SystemExit(f"LLM warm-up failed: {warm.last.error}")
-        self.interpreter = Interpreter() if args.llm == "ollama" else None
+        self.interpreter = Interpreter(glossary=self.company.glossary) if args.llm == "ollama" else None
         self.lock = threading.Lock()
         self.startup_s = round(time.perf_counter() - t0, 1)
         print(f"models loaded and warmed up in {self.startup_s} s", flush=True)

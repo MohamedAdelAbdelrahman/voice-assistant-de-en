@@ -346,9 +346,11 @@ _KNOWLEDGE_INTENT_RE = re.compile(
     r"\bhow (do|can|should|must) (i|we|you)\b|\bwhat (do|should|must) (i|we) (have to )?do\b"
     r"|\bwhat does .{0,30}\bmean\b|\bbefore (i|we|you) (open|start|touch|reach|work)"
     r"|\bwho (do|should|can) (i|we) call\b|\bsafety\b|\bprotective\b|\breset\b"
-    r"|\bwie (kann|muss|soll|setze|sperre|wechsle|tausche|öffne|mache|starte|quittiere|reinige) (ich|man)\b"
+    # any verb: speech recognition writes colloquial or misheard forms ("Wie wechsel ich",
+    # "Wie sitze ich den Not-Aus zurück"), so a fixed verb list missed them (Day 11 audio eval)
+    r"|\bwie \w+ (ich|man)\b"
     r"|\bwas (muss|soll|kann) (ich|man)\b|\bwas bedeutet\b|\bbevor ich\b"
-    r"|\bwen (rufe|muss|soll|kann)\b|\bsicherheit|\bschutzausrüstung\b|\bzurücksetzen\b",
+    r"|\bwen (rufe|muss|soll|kann)\b|\bsicherheit|\bschutzausr\w*|\bzurücksetzen\b",
     re.IGNORECASE,
 )
 

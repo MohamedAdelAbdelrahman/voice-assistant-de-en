@@ -2,6 +2,7 @@
 
     python scripts/fetch_datasets.py                 # FLEURS 50 clips/lang + AI4I 2020
     python scripts/fetch_datasets.py --fleurs-n 200  # bigger WER benchmark
+    python scripts/fetch_datasets.py --pairs-only    # only the DE-EN sentence pairs (text, ~1 MB)
 
 Everything goes to data/external/ (git-ignored: licences require attribution, and
 audio doesn't belong in git). FLEURS audio ships as one large .tar.gz per split;
@@ -69,6 +70,31 @@ def fetch_fleurs(n: int, split: str) -> None:
         print(f"FLEURS {lang} {split}: {len(got)} clips -> {dest.relative_to(ROOT)}")
 
 
+def fetch_fleurs_pairs(split: str) -> None:
+    """DE-EN sentence pairs for the interpreter eval (Day 11), text only.
+
+    FLEURS sentences come from FLoRes, translated by professionals, and the same
+    sentence has the same ``id`` in every language. Joining the two TSVs on ``id``
+    gives parallel pairs without any audio. Several recordings share a sentence;
+    one row per id is kept.
+    """
+    csv.field_size_limit(10**7)
+    text: dict[str, dict[str, str]] = {}
+    for short, lang in FLEURS_LANGS.items():
+        with _open(FLEURS.format(lang=lang, name=f"{split}.tsv")) as r:
+            rows = list(csv.reader(io.TextIOWrapper(r, encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE))
+        text[short] = {}
+        for row in rows:
+            text[short].setdefault(row[0], row[2])
+    ids = sorted(set(text["de"]) & set(text["en"]), key=int)
+    dest = OUT / "fleurs" / f"pairs_{split}.jsonl"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with open(dest, "w", encoding="utf-8") as f:
+        for i in ids:
+            f.write(json.dumps({"id": i, "de": text["de"][i], "en": text["en"][i]}, ensure_ascii=False) + "\n")
+    print(f"FLEURS {split} DE-EN pairs: {len(ids)} -> {dest.relative_to(ROOT)}")
+
+
 def fetch_ai4i() -> None:
     dest = OUT / "ai4i2020.csv"
     with _open(AI4I_URL) as r:
@@ -86,11 +112,16 @@ def main() -> None:
     ap.add_argument("--fleurs-split", default="test", choices=["dev", "test"])
     ap.add_argument("--skip-fleurs", action="store_true")
     ap.add_argument("--skip-ai4i", action="store_true")
+    ap.add_argument("--pairs-only", action="store_true", help="only the DE-EN text pairs (interpreter eval)")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     OUT.mkdir(parents=True, exist_ok=True)
+    if args.pairs_only:
+        fetch_fleurs_pairs(args.fleurs_split)
+        return
     if not args.skip_fleurs:
         fetch_fleurs(args.fleurs_n, args.fleurs_split)
+        fetch_fleurs_pairs(args.fleurs_split)
     if not args.skip_ai4i:
         fetch_ai4i()
 

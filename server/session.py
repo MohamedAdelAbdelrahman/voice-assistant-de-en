@@ -4,7 +4,9 @@
       -> VAD trim -> STT (DE/EN)
       -> mode "assistant":   pending confirmation?  yes/no -> run or drop the action
                              otherwise LLM + tools -> sentence streaming -> Piper
-      -> mode "interpreter": LLM translation -> Piper in the other language
+      -> mode "interpreter": LLM translation (company glossary) -> Piper in the other language
+      -> in both modes, a short spoken command ("Dolmetscher-Modus", "assistant mode")
+         switches the mode without an LLM call
 
 The session knows nothing about WebSockets. It reports everything through
 ``emit(event)``: JSON-able dicts, plus ``{"type": "audio", "wav": bytes}`` for each
@@ -26,6 +28,7 @@ from typing import Any, Callable
 import numpy as np
 
 from pipeline.confirm import action_cancelled, action_done, confirmation_question, parse_yes_no
+from pipeline.interpreter import MODE_REPLY, mode_command
 from pipeline.llm import LANG_NAMES, ToolCall
 from pipeline.streaming import speak_stream
 from pipeline.timing import LatencyLog
@@ -162,6 +165,12 @@ class VoiceSession:
 
     # --- internals ---------------------------------------------------------
     def _respond(self, text: str, lang: str, emit: Emit, t0: float, stt_ms: float | None) -> None:
+        command = mode_command(text) if self.interpreter is not None else None
+        if command:
+            self.set_mode(command, emit)
+            first_audio = self._speak_fixed(MODE_REPLY[command][lang if lang in ("de", "en") else "en"], lang, emit, t0)
+            emit({"type": "done", "stt_ms": stt_ms, "first_audio_ms": first_audio, "route": "mode"})
+            return
         if self.mode == "interpreter" and self.interpreter is not None:
             self._interpret(text, lang, emit, t0, stt_ms)
             return
@@ -208,9 +217,12 @@ class VoiceSession:
         spoken = speak_stream(self.interpreter.stream(text, lang), target, self.tts, EmitSink(emit), self.log,
                               on_delta=lambda d: emit({"type": "delta", "text": d}))
         r = self.interpreter.last
+        terms = getattr(self.interpreter, "last_terms", [])
+        if terms:
+            emit({"type": "glossary", "terms": [{"source": a, "target": b} for a, b in terms]})
         emit({"type": "done", "stt_ms": stt_ms, "first_token_ms": self._since(t0, r.first_token_ms, spoken_start=start),
               "first_audio_ms": self._since(t0, spoken.first_audio_ms, spoken_start=start),
-              "llm_ms": r.total_ms, "requests": r.requests, "error": r.error})
+              "llm_ms": r.total_ms, "requests": r.requests, "route": "interpreter", "error": r.error})
 
     def _speak_fixed(self, text: str, lang: str, emit: Emit, t0: float) -> float | None:
         """Speak an app-written sentence (confirmation question, result) like an LLM answer."""

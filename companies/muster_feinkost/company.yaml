@@ -28,3 +28,25 @@ contact:
 vocabulary:
   de: [Linie 2, Maschine 6, Ticket, Wartungsticket, Alarm, Priorität hoch, Metalldetektor, Tiefziehmaschine, Siegeltemperatur, Slicer, Etikettierer, Allergen, Käsespätzle]
   en: [Line 2, machine 6, ticket, maintenance ticket, alarm, high priority, metal detector, thermoformer, sealing temperature, slicer, labeller, allergen]
+
+# Interpreter mode: German -> English terms, used in both directions (see muster_metall).
+glossary:
+  Tiefziehmaschine: thermoformer
+  Schalenversiegler: tray sealer
+  Siegeltemperatur: sealing temperature
+  Siegelnaht: seal
+  Etikettierer: labeller
+  Metalldetektor: metal detector
+  Kontrollwaage: checkweigher
+  Kartonierer: cartoner
+  Dosierer: depositor
+  Prüfkörper: test piece
+  Chargennummer: batch number
+  Charge: batch
+  Mindesthaltbarkeitsdatum: best-before date
+  Allergenumstellung: allergen changeover
+  Kühlkette: cold chain
+  Störung: fault
+  Ausschuss: rejects
+  Schichtleitung: shift leader
+  Qualitätssicherung: quality assurance

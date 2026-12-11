@@ -248,13 +248,39 @@ Goal: any company can use the assistant by adding its own documents and settings
   - The two wrong routes are the out-of-scope requests ("order safety gloves"): the model talks about the PPE section instead of saying it can't order anything.
   - BM25 also returns weak one-word matches ("charge" matches the German "Charge" = batch), and no score threshold separates them from real hits (a real hit scored 2.2, junk hits 2.8–4.2). The safety guard therefore only covers questions with no match at all.
 
-### Day 11 · Wed 2026-12-09 · Interpreter mode + evaluation of the new modes (3 h) ⬜ → **M5**
-- [ ] Interpreter mode: German speech → spoken English and the other way round, e.g. for a worker talking to a foreign service technician. Switched on by voice ("Dolmetscher-Modus", "interpreter mode") or in the UI
-- [ ] Company glossary from `company.yaml` so technical terms are translated consistently ("Spindel" → "spindle") and alarm codes, machine names and numbers stay unchanged
-- [ ] Translation quality: chrF on FLEURS DE↔EN sentence pairs (free, already in DATASETS.md), plus the interpreter sentences from Day 6
-- [ ] Latency of interpreter mode (first audio p50/p95), same method as Day 7
-- [ ] Re-run the Day 7 evaluation with the new routes: tool vs. document vs. general chat vs. interpreter
+### Day 11 · Wed 2026-12-09 · Interpreter mode + evaluation of the new modes (3 h) ✅ (done 2026-12-11) → **M5 reached**
+- [x] Interpreter mode: German speech → spoken English and the other way round, e.g. for a worker talking to a foreign service technician. Switched on by voice ("Dolmetscher-Modus", "interpreter mode") or in the UI
+- [x] Company glossary from `company.yaml` so technical terms are translated consistently ("Spindel" → "spindle") and alarm codes, machine names and numbers stay unchanged
+- [x] Translation quality: chrF on FLEURS DE↔EN sentence pairs (free, already in DATASETS.md), plus the interpreter sentences from Day 6
+- [x] Latency of interpreter mode (first audio p50/p95), same method as Day 7
+- [x] Re-run the Day 7 evaluation with the new routes: tool vs. document vs. general chat vs. interpreter
 - **Commit:** `feat: DE↔EN interpreter mode with company glossary + eval`
+- **Glossary** (`pipeline/interpreter.py`): `glossary:` in `company.yaml` maps German to English terms (23 for the metal plant, 19 for the food plant) and is used in both directions. Only the terms found in a sentence go along with it ("Translate into English. Glossary: Spindel = spindle"), in the user message. The system prompt stays the same for every sentence, so Ollama keeps its cached prefix. German terms also match inside compounds and inflected forms ("Spindellager"), short ones only as whole words ("Lager" doesn't match "Lagerhalle"), and the longest match wins ("Kühlmittelfilter" before "Kühlmittel"). The UI shows the terms used.
+- **Switching by voice:** short utterances (at most 6 words) such as "Dolmetscher-Modus", "interpreter mode", "Assistent-Modus" or "Dolmetscher aus" switch the mode in code, without an LLM call, and the app confirms in the speaker's language. Switching drops a pending ticket question without creating anything.
+- **Translation quality** ([results/interpreter.md](results/interpreter.md), `python -m eval.interpreter`; FLEURS pairs from `scripts/fetch_datasets.py --pairs-only`, 347 pairs joined on the FLoRes sentence id, the first 100 used in both directions):
+
+  | chrF | DE → EN | EN → DE |
+  |---|---|---|
+  | FLEURS (general Wikipedia sentences) | 65.2 | 53.4 |
+  | Shop floor, 40 sentences, without glossary | 57.8 | 47.2 |
+  | Shop floor, with glossary | **82.2** | **67.0** |
+  | Plant terms right, without → with glossary | 29% → **100%** | 17% → **100%** |
+
+  Without the glossary the 3B model invents words: "Spannfutter" → "spring feed", "milling cutter" → "Schädlingsabzug", "cartoner" → "Kartoffelmaschine". Alarm codes, machine names and numbers came through unchanged in all shop-floor sentences.
+- **Chinese in translations:** qwen2.5 switched to Chinese mid-sentence in 3 of 292 translations ("…Siegelnaht停机了。"). A prompt rule did not change the rate, so these characters are now dropped from the stream before Piper sees them.
+- **From audio** ([results/day11.md](results/day11.md), 60 recordings, one run each because the laptop is short of RAM):
+
+  | | p50 | p95 |
+  |---|---|---|
+  | Interpreter first audio (from end of speech) | **4.74 s** | **4.99 s** |
+  | Assistant first audio | 5.99 s | 6.93 s |
+  | of which: general answer / tool / document | 4.85 / 6.30 / 5.93 s | 5.64 / 6.99 / 6.72 s |
+
+  Right route from audio: **83%** (tool 89%, document 50%, general 83%, interpreter 100%), against 96% from text. Interpreter chrF from audio: 44 (DE → EN) and 61 (EN → DE), against 75 and 69 from text: German STT errors ("Kühlmittelfilter" → "Kohlmetterfelder") can't be translated back.
+- **Fix found by the audio run:** the up-front document search matched a fixed list of German verbs, and STT writes colloquial or misheard forms ("Wie wechsel ich das Werkzeug", "Wie sitze ich den Not-Aus zurück"). The pattern now accepts any verb in "wie … ich/man". On the recorded transcripts the search now finds the right section for 7/10 document questions (before: 5/10), with no false triggers, and the text route check is unchanged (52/54, 14/14). The full audio re-run with this fix was stopped by the system for low memory, so the 50% above is from before the fix.
+- **Findings:**
+  - Interpreter mode is the fastest path, because a translation needs no tool round (first LLM token ~0.2 s after STT). In the live app without the 1 s end-of-speech wait it would be about 3.7 s.
+  - The weakest part from audio is still German STT, in both modes.
 
 ### Day 12 · Thu 2026-12-10 · Results + release (3 h) ⬜ → **M6**
 - [ ] `results/`: latency chart (p50/p95 per stage, before/after), WER table and function-accuracy table
@@ -275,6 +301,7 @@ Goal: any company can use the assistant by adding its own documents and settings
 | LLM first token | 6.82 s | 19.06 s | 6.39 s | 7.79 s |
 | First audio | 7.36 s | 19.34 s | 6.94 s | 8.67 s |
 | First audio, live push-to-talk (Day 9) | | | 5.14 s | 6.52 s |
+| Interpreter first audio (Day 11) | | | 4.74 s | 4.99 s |
 | **Target: first audio p95 ≤ 2.0 s** | | | | not reached |
 
 | Metric | DE | EN |
@@ -283,7 +310,8 @@ Goal: any company can use the assistant by adding its own documents and settings
 | Language detection accuracy | 20/30 | 30/30 |
 | Function-call accuracy (name + args) | 42% (audio) · 92% (text) | 76% (audio) · 92% (text) |
 | Route accuracy, text (tool / document / general / safety, Day 10) | 26/27 · food plant 8/8 | 26/27 · food plant 6/6 |
-| Interpreter chrF (into this language) | | |
+| Route accuracy from audio, incl. interpreter (Day 11) | 83% (50/60, both languages) | |
+| Interpreter chrF into this language: FLEURS · shop floor with glossary (Day 11) | 53.4 · 67.0 | 65.2 · 82.2 |
 
 ---
 
