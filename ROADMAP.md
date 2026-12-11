@@ -268,18 +268,19 @@ Goal: any company can use the assistant by adding its own documents and settings
 
   Without the glossary the 3B model invents words: "Spannfutter" → "spring feed", "milling cutter" → "Schädlingsabzug", "cartoner" → "Kartoffelmaschine". Alarm codes, machine names and numbers came through unchanged in all shop-floor sentences.
 - **Chinese in translations:** qwen2.5 switched to Chinese mid-sentence in 3 of 292 translations ("…Siegelnaht停机了。"). A prompt rule did not change the rate, so these characters are now dropped from the stream before Piper sees them.
-- **From audio** ([results/day11.md](results/day11.md), 60 recordings, one run each because the laptop is short of RAM):
+- **From audio** ([results/day11.md](results/day11.md), 60 recordings, one run each in three parts because the laptop is short of RAM):
 
   | | p50 | p95 |
   |---|---|---|
-  | Interpreter first audio (from end of speech) | **4.74 s** | **4.99 s** |
-  | Assistant first audio | 5.99 s | 6.93 s |
-  | of which: general answer / tool / document | 4.85 / 6.30 / 5.93 s | 5.64 / 6.99 / 6.72 s |
+  | Interpreter first audio (from end of speech) | **4.97 s** | **5.15 s** |
+  | Assistant first audio | 6.41 s | 7.29 s |
+  | of which: general answer / tool / document | 5.13 / 6.55 / 6.40 s | 5.62 / 7.30 / 8.15 s |
 
-  Right route from audio: **83%** (tool 89%, document 50%, general 83%, interpreter 100%), against 96% from text. Interpreter chrF from audio: 44 (DE → EN) and 61 (EN → DE), against 75 and 69 from text: German STT errors ("Kühlmittelfilter" → "Kohlmetterfelder") can't be translated back.
-- **Fix found by the audio run:** the up-front document search matched a fixed list of German verbs, and STT writes colloquial or misheard forms ("Wie wechsel ich das Werkzeug", "Wie sitze ich den Not-Aus zurück"). The pattern now accepts any verb in "wie … ich/man". On the recorded transcripts the search now finds the right section for 7/10 document questions (before: 5/10), with no false triggers, and the text route check is unchanged (52/54, 14/14). The full audio re-run with this fix was stopped by the system for low memory, so the 50% above is from before the fix.
+  Right route from audio: **87%** (tool 87%, document 80%, general 83%, interpreter 100%), against 96% from text. Interpreter chrF from audio: 46 (DE → EN) and 61 (EN → DE), against 75 and 69 from text: German STT errors ("Kühlmittelfilter" → "Kohlmetterfelder") can't be translated back.
+- **Fix found by the audio run:** the up-front document search matched a fixed list of German verbs, and STT writes colloquial or misheard forms ("Wie wechsel ich das Werkzeug", "Wie sitze ich den Not-Aus zurück"). The pattern now accepts any verb in "wie … ich/man". Document questions from audio: 5/10 → 8/10, all routes 83% → 87%; the text route check is unchanged (52/54, 14/14). The numbers above are from the run after the fix.
 - **Findings:**
-  - Interpreter mode is the fastest path, because a translation needs no tool round (first LLM token ~0.2 s after STT). In the live app without the 1 s end-of-speech wait it would be about 3.7 s.
+  - Interpreter mode is the fastest path, because a translation needs no tool round (first LLM token ~0.2 s after STT). In the live app without the 1 s end-of-speech wait it would be about 4 s (estimate, not measured).
+  - Latency is 0.3–0.5 s above Day 8 in every stage including STT, because the laptop was short of RAM; WER and function accuracy are close to Day 8 (right tool + arguments from audio DE 58% / EN 75%, Day 8: 60% / 82% over three runs).
   - The weakest part from audio is still German STT, in both modes.
 
 ### Day 12 · Thu 2026-12-10 · Results + release (3 h) ⬜ → **M6**
@@ -301,7 +302,7 @@ Goal: any company can use the assistant by adding its own documents and settings
 | LLM first token | 6.82 s | 19.06 s | 6.39 s | 7.79 s |
 | First audio | 7.36 s | 19.34 s | 6.94 s | 8.67 s |
 | First audio, live push-to-talk (Day 9) | | | 5.14 s | 6.52 s |
-| Interpreter first audio (Day 11) | | | 4.74 s | 4.99 s |
+| Interpreter first audio (Day 11) | | | 4.97 s | 5.15 s |
 | **Target: first audio p95 ≤ 2.0 s** | | | | not reached |
 
 | Metric | DE | EN |
@@ -310,7 +311,7 @@ Goal: any company can use the assistant by adding its own documents and settings
 | Language detection accuracy | 20/30 | 30/30 |
 | Function-call accuracy (name + args) | 42% (audio) · 92% (text) | 76% (audio) · 92% (text) |
 | Route accuracy, text (tool / document / general / safety, Day 10) | 26/27 · food plant 8/8 | 26/27 · food plant 6/6 |
-| Route accuracy from audio, incl. interpreter (Day 11) | 83% (50/60, both languages) | |
+| Route accuracy from audio, incl. interpreter (Day 11) | 87% (52/60, both languages) | |
 | Interpreter chrF into this language: FLEURS · shop floor with glossary (Day 11) | 53.4 · 67.0 | 65.2 · 82.2 |
 
 ---
