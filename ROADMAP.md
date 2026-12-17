@@ -283,10 +283,10 @@ Goal: any company can use the assistant by adding its own documents and settings
   - Latency is 0.3–0.5 s above Day 8 in every stage including STT, because the laptop was short of RAM; WER and function accuracy are close to Day 8 (right tool + arguments from audio DE 58% / EN 75%, Day 8: 60% / 82% over three runs).
   - The weakest part from audio is still German STT, in both modes.
 
-### Day 12 · Thu 2026-12-10 · Results + release (3 h) ⬜ → **M6**
-- [ ] `results/`: latency chart (p50/p95 per stage, before/after), WER table and function-accuracy table
-- [ ] README: architecture diagram, quickstart, results tables, whether the target was reached, limitations
-- [ ] README section "Use it in your company": add documents, write `company.yaml`, connect a data adapter, what stays local, what it can't do
+### Day 12 · Thu 2026-12-10 · Results + release (3 h) 🟡 → **M6**
+- [x] `results/`: latency chart (p50/p95 per stage, before/after), WER table and function-accuracy table. `scripts/make_charts.py` draws two SVG charts (light + dark) from the raw eval records, with no plotting library: first audio p50/p95 per version, and the median parts of first audio
+- [x] README: architecture diagram (Mermaid), quickstart, results tables, whether the target was reached, limitations
+- [x] README section "Use it in your company": add documents, write `company.yaml`, connect a data adapter, what stays local, what it can't do
 - [ ] Record a 2–3 min demo video with one DE and one EN query, a tool call, a document question, the confirmation step, interpreter mode and a switch to the second example company
 - **Tag:** `v1.0` and publish a GitHub release
 - **Commit:** `docs: README with results + demo video`
@@ -302,14 +302,17 @@ Goal: any company can use the assistant by adding its own documents and settings
 | LLM first token | 6.82 s | 19.06 s | 6.39 s | 7.79 s |
 | First audio | 7.36 s | 19.34 s | 6.94 s | 8.67 s |
 | First audio, live push-to-talk (Day 9) | | | 5.14 s | 6.52 s |
+| First audio, hands-free (Day 11, final) | | | 6.41 s | 7.29 s |
 | Interpreter first audio (Day 11) | | | 4.97 s | 5.15 s |
+| Interpreter first audio, live (Day 9) | | | 3.98 s | 4.33 s |
 | **Target: first audio p95 ≤ 2.0 s** | | | | not reached |
 
 | Metric | DE | EN |
 |---|---|---|
-| Word error rate | 60.6% | 19.5% |
-| Language detection accuracy | 20/30 | 30/30 |
-| Function-call accuracy (name + args) | 42% (audio) · 92% (text) | 76% (audio) · 92% (text) |
+| Word error rate: Day 7 → final (Day 11) | 60.6% → 25.9% | 19.5% → 9.1% |
+| Language detection accuracy: Day 7 → final | 20/30 → 30/30 | 30/30 → 30/30 |
+| Function-call accuracy (name + args), audio: Day 7 → Day 8 | 42% → 60% | 76% → 82% |
+| Function-call accuracy (name + args), text | 88% | 92% |
 | Route accuracy, text (tool / document / general / safety, Day 10) | 26/27 · food plant 8/8 | 26/27 · food plant 6/6 |
 | Route accuracy from audio, incl. interpreter (Day 11) | 87% (52/60, both languages) | |
 | Interpreter chrF into this language: FLEURS · shop floor with glossary (Day 11) | 53.4 · 67.0 | 65.2 · 82.2 |

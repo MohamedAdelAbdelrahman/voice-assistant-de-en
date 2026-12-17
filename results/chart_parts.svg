@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="300" viewBox="0 0 880 300">
+<rect width="880" height="300" rx="8" fill="#ffffff"/>
+<text x="20.0" y="28.0" fill="#191919" font-size="16" font-weight="600" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">Where the time to first audio goes</text>
+<text x="20.0" y="48.0" fill="#666666" font-size="12" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">Median of each part, seconds, assistant questions. Day 9 counts from button release, so it has no end-of-speech wait.</text>
+<rect x="20" y="62" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="38.0" y="72.0" fill="#666666" font-size="12" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">End-of-speech wait</text>
+<rect x="178.8" y="62" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="196.8" y="72.0" fill="#666666" font-size="12" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">STT (incl. VAD trim)</text>
+<rect x="350.8" y="62" width="12" height="12" rx="2" fill="#00b894"/>
+<text x="368.8" y="72.0" fill="#666666" font-size="12" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">LLM to first token (incl. tool round)</text>
+<rect x="635.0" y="62" width="12" height="12" rx="2" fill="#f2a600"/>
+<text x="653.0" y="72.0" fill="#666666" font-size="12" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">First sentence synthesized</text>
+<line x1="190.0" y1="84" x2="190.0" y2="266" stroke="#c2c2c2" stroke-width="1"/>
+<text x="190.0" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">0 s</text>
+<line x1="267.5" y1="84" x2="267.5" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="267.5" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">1 s</text>
+<line x1="345.0" y1="84" x2="345.0" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="345.0" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">2 s</text>
+<line x1="422.5" y1="84" x2="422.5" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="422.5" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">3 s</text>
+<line x1="500.0" y1="84" x2="500.0" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="500.0" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">4 s</text>
+<line x1="577.5" y1="84" x2="577.5" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="577.5" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">5 s</text>
+<line x1="655.0" y1="84" x2="655.0" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="655.0" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">6 s</text>
+<line x1="732.5" y1="84" x2="732.5" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="732.5" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">7 s</text>
+<line x1="810.0" y1="84" x2="810.0" y2="266" stroke="#e7e7e7" stroke-width="1"/>
+<text x="810.0" y="282.0" fill="#666666" font-size="11" font-weight="400" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">8 s</text>
+<line x1="345.0" y1="86" x2="345.0" y2="266" stroke="#dc3c3d" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="351.0" y="84.0" fill="#191919" font-size="11" font-weight="400" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">2.0 s target</text>
+<text x="178.0" y="110.0" fill="#191919" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">Day 7 · baseline</text>
+<rect x="190.0" y="92" width="37.7" height="28" fill="#257de0"><title>Day 7 · baseline: End-of-speech wait 0.51 s</title></rect>
+<text x="208.8" y="110.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">0.5</text>
+<rect x="229.7" y="92" width="309.9" height="28" fill="#f47230"><title>Day 7 · baseline: STT (incl. VAD trim) 4.02 s</title></rect>
+<text x="384.6" y="110.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">4.0</text>
+<rect x="541.6" y="92" width="146.9" height="28" fill="#00b894"><title>Day 7 · baseline: LLM to first token (incl. tool round) 1.92 s</title></rect>
+<text x="615.1" y="110.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">1.9</text>
+<path d="M690.5,92.0 h26.6 a4,4 0 0 1 4,4 v20.0 a4,4 0 0 1 -4,4 h-26.6 z" fill="#f2a600"><title>Day 7 · baseline: First sentence synthesized 0.40 s</title></path>
+<text x="729.1" y="110.0" fill="#191919" font-size="12" font-weight="600" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">6.85 s</text>
+<text x="178.0" y="156.0" fill="#191919" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">Day 8 · optimized</text>
+<rect x="190.0" y="138" width="74.9" height="28" fill="#257de0"><title>Day 8 · optimized: End-of-speech wait 0.99 s</title></rect>
+<text x="227.4" y="156.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">1.0</text>
+<rect x="266.9" y="138" width="270.1" height="28" fill="#f47230"><title>Day 8 · optimized: STT (incl. VAD trim) 3.51 s</title></rect>
+<text x="401.9" y="156.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">3.5</text>
+<rect x="539.0" y="138" width="150.6" height="28" fill="#00b894"><title>Day 8 · optimized: LLM to first token (incl. tool round) 1.97 s</title></rect>
+<text x="614.3" y="156.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">2.0</text>
+<path d="M691.6,138.0 h35.7 a4,4 0 0 1 4,4 v20.0 a4,4 0 0 1 -4,4 h-35.7 z" fill="#f2a600"><title>Day 8 · optimized: First sentence synthesized 0.51 s</title></path>
+<text x="711.4" y="156.0" fill="#0b0b0b" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">0.5</text>
+<text x="739.3" y="156.0" fill="#191919" font-size="12" font-weight="600" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">6.98 s</text>
+<text x="178.0" y="202.0" fill="#191919" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">Day 9 · live push-to-talk</text>
+<rect x="190.0" y="184" width="229.4" height="28" fill="#f47230"><title>Day 9 · live push-to-talk: STT (incl. VAD trim) 2.99 s</title></rect>
+<text x="304.7" y="202.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">3.0</text>
+<rect x="421.4" y="184" width="132.6" height="28" fill="#00b894"><title>Day 9 · live push-to-talk: LLM to first token (incl. tool round) 1.74 s</title></rect>
+<text x="487.7" y="202.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">1.7</text>
+<path d="M556.0,184.0 h31.2 a4,4 0 0 1 4,4 v20.0 a4,4 0 0 1 -4,4 h-31.2 z" fill="#f2a600"><title>Day 9 · live push-to-talk: First sentence synthesized 0.45 s</title></path>
+<text x="573.6" y="202.0" fill="#0b0b0b" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">0.5</text>
+<text x="599.2" y="202.0" fill="#191919" font-size="12" font-weight="600" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">5.18 s</text>
+<text x="178.0" y="248.0" fill="#191919" font-size="12" font-weight="400" text-anchor="end" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">Day 11 · final</text>
+<rect x="190.0" y="230" width="74.9" height="28" fill="#257de0"><title>Day 11 · final: End-of-speech wait 0.99 s</title></rect>
+<text x="227.4" y="248.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">1.0</text>
+<rect x="266.9" y="230" width="237.7" height="28" fill="#f47230"><title>Day 11 · final: STT (incl. VAD trim) 3.09 s</title></rect>
+<text x="385.7" y="248.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">3.1</text>
+<rect x="506.5" y="230" width="141.4" height="28" fill="#00b894"><title>Day 11 · final: LLM to first token (incl. tool round) 1.85 s</title></rect>
+<text x="577.2" y="248.0" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">1.9</text>
+<path d="M650.0,230.0 h32.9 a4,4 0 0 1 4,4 v20.0 a4,4 0 0 1 -4,4 h-32.9 z" fill="#f2a600"><title>Day 11 · final: First sentence synthesized 0.48 s</title></path>
+<text x="668.4" y="248.0" fill="#0b0b0b" font-size="11" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">0.5</text>
+<text x="694.9" y="248.0" fill="#191919" font-size="12" font-weight="600" text-anchor="start" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif">6.41 s</text>
+</svg>
