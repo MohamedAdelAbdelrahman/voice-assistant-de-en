@@ -24,7 +24,7 @@ from typing import Any, Iterator
 import httpx
 import ollama
 
-from functions.knowledge import knowledge_intent
+from functions.knowledge import knowledge_intent, safety_intent
 from functions.tools import ShopFloor, openai_tools
 from pipeline.llm import (
     APOLOGY, GENERAL_MARKER, LANG_NAMES, Confirm, TurnResult, build_system_prompt, compact_tool_result, execute_tool, safety_guard,
@@ -115,7 +115,10 @@ class OllamaAssistant:
             result.total_ms = result.first_token_ms
             yield guard
             return
-        if self.route_knowledge and "ask_knowledge" in self.shop.tools and knowledge_intent(text):
+        # Safety questions too: safety_guard lets one through only when the documents cover
+        # it, and left to itself the model still answered some from general knowledge
+        # ("Allgemein gesagt" in front of a wrong allergen changeover order, demo run).
+        if self.route_knowledge and "ask_knowledge" in self.shop.tools and (knowledge_intent(text) or safety_intent(text)):
             self._prefetch_knowledge(text, lang, result)
             if result.prefetched:
                 # The answer comes from a document: no general-answer marker (it led to

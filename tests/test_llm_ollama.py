@@ -90,6 +90,16 @@ def test_manual_question_is_prefetched_before_the_llm():
     assert not any("Allgemein gesagt" in str(m.get("content")) for m in msgs[1:])
 
 
+def test_safety_question_covered_by_the_documents_is_prefetched():
+    # No how-to phrasing, so only the safety check catches it; the model must not be
+    # left to answer it from general knowledge.
+    a, client = make([chunks("Laut Handbuch: absperren und abschließen.")])
+    r = a.respond("Lockout-Regeln für die Presse?", "de")
+    assert r.prefetched and r.requests == 1 and not r.guarded
+    assert [c.name for c in r.tool_calls] == ["ask_knowledge"]
+    assert not any("Allgemein gesagt" in str(m.get("content")) for m in client.requests[0]["messages"][1:])
+
+
 def test_no_prefetch_for_status_questions_or_when_disabled():
     a, _ = make([chunks(tool_calls=[("get_line_status", {"line_id": 2})]), chunks("Linie 2 läuft.")])
     assert not a.respond("Wie ist der Status von Linie 2?", "de").prefetched
