@@ -283,12 +283,15 @@ Goal: any company can use the assistant by adding its own documents and settings
   - Latency is 0.3–0.5 s above Day 8 in every stage including STT, because the laptop was short of RAM; WER and function accuracy are close to Day 8 (right tool + arguments from audio DE 58% / EN 75%, Day 8: 60% / 82% over three runs).
   - The weakest part from audio is still German STT, in both modes.
 
-### Day 12 · Thu 2026-12-10 · Results + release (3 h) 🟡 → **M6**
+### Day 12 · Thu 2026-12-10 · Results + release (3 h) ✅ → **M6 reached**
 - [x] `results/`: latency chart (p50/p95 per stage, before/after), WER table and function-accuracy table. `scripts/make_charts.py` draws two SVG charts (light + dark) from the raw eval records, with no plotting library: first audio p50/p95 per version, and the median parts of first audio
 - [x] README: architecture diagram (Mermaid), quickstart, results tables, whether the target was reached, limitations
 - [x] README section "Use it in your company": add documents, write `company.yaml`, connect a data adapter, what stays local, what it can't do
-- [ ] Record a 2–3 min demo video with one DE and one EN query, a tool call, a document question, the confirmation step, interpreter mode and a switch to the second example company
-- **Tag:** `v1.0` and publish a GitHub release
+- [x] Record a 2–3 min demo video with one DE and one EN query, a tool call, a document question, the confirmation step, interpreter mode and a switch to the second example company
+- **Demo video:** 3:57, attached to the [v1.0 release](https://github.com/MohamedAdelAbdelrahman/voice-assistant-de-en/releases/tag/v1.0). Playwright drives the real live app in Edge; the questions are Windows voices played into the page's microphone, and the answer audio is the app's own Piper output. Waits are not cut, only the two answers longer than 20 s are shortened (marked in the video). First audio in the video: 2.6–9.1 s.
+- **Found while recording:** with Brave and VS Code open (~0.7 GB free RAM) STT took 7–11 s instead of ~3 s. And the allergen changeover question was answered from general knowledge with a wrong order: safety questions the documents cover were left to the model. Fixed (`fix: safety questions covered by the company documents are answered from them`): they now search the documents up front like how-to questions. The Day 11 eval numbers are from before this fix.
+- **Done:** video finished and released on Mon 2026-12-21, after the calendar date.
+- **Tag:** `v1.0` and publish a GitHub release ✅
 - **Commit:** `docs: README with results + demo video`
 
 ---
