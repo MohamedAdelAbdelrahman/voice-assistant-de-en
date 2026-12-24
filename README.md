@@ -6,9 +6,11 @@ A voice assistant for the shop floor that runs completely on a laptop. You ask i
 
 Everything is free and local: Silero VAD, faster-whisper, `qwen2.5:3b` via Ollama on a 4 GB GTX 1650, and Piper TTS. No audio or document leaves the machine. A Claude API backend is optional.
 
-**Demo video (4 min):** the live app on a laptop, with a German and an English status question, an alarm code answered from the handbook, a ticket with confirmation, interpreter mode, and a second company (food plant) running from its own config. Waits are not cut; German lines have English subtitles. [Download demo.mp4 from the v1.0 release](https://github.com/MohamedAdelAbdelrahman/voice-assistant-de-en/releases/download/v1.0/demo.mp4)
+**Demo video (4 min):** the live app on a laptop, with a German and an English status question, an alarm code answered from the handbook, a ticket with confirmation, interpreter mode, and a second company (food plant) running from its own config. Waits are not cut; German lines have English subtitles.
 
-[![Demo: the live app asking for confirmation before it creates a ticket](results/demo_still.jpg)](https://github.com/MohamedAdelAbdelrahman/voice-assistant-de-en/releases/download/v1.0/demo.mp4)
+https://github.com/user-attachments/assets/8d4d25f8-656f-4df1-af08-031d51f09830
+
+If the player doesn't load: [download demo.mp4 from the v1.0 release](https://github.com/MohamedAdelAbdelrahman/voice-assistant-de-en/releases/download/v1.0/demo.mp4).
 
 ## Architecture
 
