@@ -27,7 +27,7 @@ import ollama
 from functions.knowledge import knowledge_intent, safety_intent
 from functions.tools import ShopFloor, openai_tools
 from pipeline.llm import (
-    APOLOGY, GENERAL_MARKER, LANG_NAMES, Confirm, TurnResult, build_system_prompt, compact_tool_result, execute_tool, safety_guard,
+    APOLOGY, GENERAL_MARKER, LANG_NAMES, NOT_UNDERSTOOD, Confirm, TurnResult, build_system_prompt, compact_tool_result, execute_tool, safety_guard,
 )
 from pipeline.timing import LatencyLog
 
@@ -148,6 +148,18 @@ class OllamaAssistant:
                 result.first_token_ms = round((time.perf_counter() - t0) * 1000, 1)
             result.text += APOLOGY[lang]
             yield APOLOGY[lang]
+
+        if not result.text.strip() and not result.pending and not result.error:
+            reply = NOT_UNDERSTOOD[lang]
+            last = self.history[-1] if self.history else {}
+            if last.get("role") == "assistant" and not last.get("content") and not last.get("tool_calls"):
+                last["content"] = reply  # keep the history as user/assistant pairs
+            else:
+                self.history.append({"role": "assistant", "content": reply})
+            result.text, result.empty_fallback = reply, True
+            if result.first_token_ms is None:
+                result.first_token_ms = round((time.perf_counter() - t0) * 1000, 1)
+            yield reply
 
         result.total_ms = round((time.perf_counter() - t0) * 1000, 1)
         if self.log:

@@ -190,6 +190,8 @@ def test_knowledge_intent(text, expected):
     ("What should I do if a chemical gets in my eyes?", True),
     ("Darf ich ohne Schutzbrille an die Presse?", True),
     ("Wie verhalte ich mich bei einem Brand?", True),
+    # STT misspelling from the Day 12 eval (de_23): matched by prefix
+    ("Welche Schutzausrostung brauche ich an der Schweißlinie?", True),
     ("Someone cut their hand, what now?", False),  # no safety word: the LLM + documents decide
     ("What is torque, actually?", False),
     ("Was ist der Unterschied zwischen OEE und Verfügbarkeit?", False),

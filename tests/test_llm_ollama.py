@@ -6,7 +6,7 @@ from types import SimpleNamespace as NS
 import httpx
 
 from functions.tools import ShopFloor
-from pipeline.llm import APOLOGY, make_assistant
+from pipeline.llm import APOLOGY, NOT_UNDERSTOOD, make_assistant
 from pipeline.llm_ollama import OllamaAssistant
 
 
@@ -71,6 +71,25 @@ def test_connection_error_gives_apology():
     a, _ = make([httpx.ConnectError("refused")])
     assert "".join(a.stream("hi", "en")) == APOLOGY["en"]
     assert a.last.error and a.history == []
+
+
+def test_empty_model_reply_gets_a_spoken_fallback():
+    # Seen after an Ollama update: the model stops at once, no text and no tool call.
+    a, client = make([chunks(""), chunks("Linie 2 läuft.")])
+    out = "".join(a.stream("Leg bitte ein Ticket von Maschine 2 an. Die Brüße macht komische Geräusche.", "de"))
+    r = a.last
+    assert out == r.text == NOT_UNDERSTOOD["de"] and r.empty_fallback and r.first_token_ms is not None
+    assert r.route == "general" and not r.tool_calls
+    # The history keeps user/assistant pairs, so the next turn works normally.
+    assert a.history[-1] == {"role": "assistant", "content": NOT_UNDERSTOOD["de"]}
+    assert a.respond("Wie läuft Linie 2?", "de").text == "Linie 2 läuft." and not a.last.empty_fallback
+
+
+def test_no_fallback_for_a_deferred_ticket():
+    a, _ = make([chunks(tool_calls=[("create_ticket", {"machine_id": 7, "description": "Leck", "priority": "high"})])],
+                confirm=lambda name, args: None)  # None = defer, the app asks the user
+    r = a.respond("Ticket für Maschine 7, Leck, Priorität hoch.", "de")
+    assert r.pending and r.text == "" and not r.empty_fallback
 
 
 def test_factory():

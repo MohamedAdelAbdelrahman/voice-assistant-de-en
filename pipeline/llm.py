@@ -132,6 +132,12 @@ APOLOGY = {
     "de": "Entschuldigung, ich kann gerade keine Antwort abrufen. Bitte versuche es gleich noch einmal.",
     "en": "Sorry, I can't get an answer right now. Please try again in a moment.",
 }
+# Said when the model ends its reply without any text or tool call, so the turn is
+# never silent (seen with a misheard ticket request after an Ollama update, Day 12 eval).
+NOT_UNDERSTOOD = {
+    "de": "Entschuldigung, das habe ich nicht verstanden. Bitte sag es noch einmal.",
+    "en": "Sorry, I didn't get that. Please say it again.",
+}
 
 
 @dataclass
@@ -161,6 +167,7 @@ class TurnResult:
     error: str | None = None
     prefetched: bool = False  # ask_knowledge ran before the LLM (intent router), not chosen by it
     guarded: bool = False  # safety question without a document answer: fixed reply, no LLM
+    empty_fallback: bool = False  # the model returned nothing; NOT_UNDERSTOOD was said instead
     # A data-changing tool call the confirm callback deferred: the turn ends without an
     # LLM answer and the app asks the user (Day 9). Run it later with shop.call().
     pending: ToolCall | None = None

@@ -359,7 +359,7 @@ _KNOWLEDGE_INTENT_RE = re.compile(
 _SAFETY_RE = re.compile(
     r"\bsafe(ty|ly)?\b|\block-?out\b|\bloto\b|\bppe\b|\bprotective\b|\binjur|\bhurt\b|\bfirst aid\b"
     r"|\bfire\b|\bburn|\bchemical|\bhazard|\bdanger|\bemergency\b|\baccident|\bevacuat|\ballerg"
-    r"|sicherheit|\bsicher\b|absperr|\bpsa\b|schutzausrüstung|schutzbrille|verletz|erste hilfe|\bbrand"
+    r"|sicherheit|\bsicher\b|absperr|\bpsa\b|schutzausr|schutzbrille|verletz|erste hilfe|\bbrand"
     r"|verbrenn|\bfeuer|chemikal|gefahr|gefährlich|not-?aus|notfall|unfall|evakuier|allergen",
     re.IGNORECASE,
 )
